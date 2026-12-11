@@ -165,6 +165,18 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
           <Text style={[styles.peerMeta, { color: intent.accent }]}>
             {intent.symbol} {companion.distance}
           </Text>
+          {companion.inRelationship && (
+            <View
+              style={[
+                styles.relationBadge,
+                { backgroundColor: theme.bgCard, borderColor: theme.borderStrong },
+              ]}
+            >
+              <Text style={[styles.relationText, { color: theme.textMuted }]}>
+                ♡ Вже у стосунках · не шукає романтики
+              </Text>
+            </View>
+          )}
         </View>
         <View style={styles.headerActions}>
           <Pressable
@@ -523,6 +535,17 @@ const styles = StyleSheet.create({
   },
   headerLeft: {
     flex: 1,
+    alignItems: 'flex-start',
+  },
+  relationBadge: {
+    marginTop: 6,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  relationText: {
+    fontSize: 11,
   },
   headerActions: {
     flexDirection: 'row',

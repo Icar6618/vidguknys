@@ -16,6 +16,7 @@ export interface CompanionProfile {
   name: string;
   distance: string;
   mood: string;
+  inRelationship?: boolean;
   openingMessage: string;
   replies: string[];
 }
@@ -120,6 +121,7 @@ export const COMPANIONS: Record<IntentId, CompanionProfile[]> = {
       id: 'f2',
       name: 'Паперовий літак',
       distance: '1.8 км поруч',
+      inRelationship: true,
       mood: 'шукаю свою хвилю',
       openingMessage: 'Привіт. Сигнал зловлено. Як пройшов твій день?',
       replies: [
@@ -134,6 +136,7 @@ export const COMPANIONS: Record<IntentId, CompanionProfile[]> = {
       id: 'e1',
       name: 'Останній ряд',
       distance: '1.5 км поруч',
+      inRelationship: true,
       mood: 'хочу вибратися в кіно або на каву',
       openingMessage: 'Привіт! У мене якраз вільний вечір, не хочеться сидіти вдома.',
       replies: [
