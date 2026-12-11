@@ -1,0 +1,342 @@
+import React, { useEffect, useRef } from 'react';
+import {
+  Animated,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { UserGender } from '../theme';
+import { useTheme } from '../ThemeContext';
+
+export type SeekingGender = 'girl' | 'boy' | 'any';
+
+export interface UserSetup {
+  gender: UserGender | null;
+  seeking: SeekingGender | null;
+  hasPartner: boolean | null;
+}
+
+interface ProfileSetupScreenProps {
+  setup: UserSetup;
+  onChange: (next: UserSetup) => void;
+  onContinue: () => void;
+  onBack: () => void;
+}
+
+export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
+  setup,
+  onChange,
+  onContinue,
+  onBack,
+}) => {
+  const { theme, themeId, toggleTheme } = useTheme();
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(16)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 380,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 380,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [fadeAnim, slideAnim]);
+
+  const isComplete =
+    setup.gender !== null &&
+    setup.seeking !== null &&
+    setup.hasPartner !== null;
+
+  return (
+    <Animated.View
+      style={[
+        styles.container,
+        { opacity: fadeAnim, transform: [{ translateY: slideAnim }] },
+      ]}
+    >
+      <View style={styles.header}>
+        <View style={styles.topRow}>
+          <Pressable onPress={onBack} style={styles.backButton} hitSlop={12}>
+            <Text style={[styles.backText, { color: theme.textMuted }]}>
+              ← назад у тишу
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={toggleTheme}
+            style={[
+              styles.themeToggle,
+              { backgroundColor: theme.bgCard, borderColor: theme.borderStrong },
+            ]}
+            hitSlop={10}
+            accessibilityLabel="Перемкнути тему"
+          >
+            <Text style={[styles.themeIcon, { color: theme.text }]}>
+              {themeId === 'dark' ? '☾' : '☀'}
+            </Text>
+          </Pressable>
+        </View>
+
+        <Text style={[styles.title, { color: theme.text }]}>
+          Кілька слів{'\n'}перед початком
+        </Text>
+      </View>
+
+      <View style={styles.questions}>
+
+        {/* 1. Я */}
+        <View style={styles.block}>
+          <Text style={[styles.label, { color: theme.textMuted }]}>Я</Text>
+          <View style={styles.row}>
+            <Pressable
+              onPress={() => onChange({ ...setup, gender: 'girl' })}
+              style={[
+                styles.optionBtn,
+                {
+                  backgroundColor:
+                    setup.gender === 'girl' ? theme.activeOptionBg : theme.bgCard,
+                  borderColor:
+                    setup.gender === 'girl' ? theme.text : theme.border,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.optionText,
+                  {
+                    color:
+                      setup.gender === 'girl' ? theme.text : theme.textMuted,
+                  },
+                  setup.gender === 'girl' && styles.optionTextActive,
+                ]}
+              >
+                Дівчина
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => onChange({ ...setup, gender: 'boy' })}
+              style={[
+                styles.optionBtn,
+                {
+                  backgroundColor:
+                    setup.gender === 'boy' ? theme.activeOptionBg : theme.bgCard,
+                  borderColor:
+                    setup.gender === 'boy' ? theme.text : theme.border,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.optionText,
+                  {
+                    color:
+                      setup.gender === 'boy' ? theme.text : theme.textMuted,
+                  },
+                  setup.gender === 'boy' && styles.optionTextActive,
+                ]}
+              >
+                Хлопець
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+
+        {/* 2. Шукаю */}
+        <View style={styles.block}>
+          <Text style={[styles.label, { color: theme.textMuted }]}>Шукаю</Text>
+          <View style={styles.row}>
+            {(
+              [
+                ['girl', 'Дівчину'],
+                ['boy', 'Хлопця'],
+                ['any', 'Байдуже'],
+              ] as const
+            ).map(([val, label]) => {
+              const active = setup.seeking === val;
+              return (
+                <Pressable
+                  key={val}
+                  onPress={() => onChange({ ...setup, seeking: val })}
+                  style={[
+                    styles.optionBtn,
+                    {
+                      backgroundColor: active
+                        ? theme.activeOptionBg
+                        : theme.bgCard,
+                      borderColor: active ? theme.text : theme.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.optionText,
+                      { color: active ? theme.text : theme.textMuted },
+                      active && styles.optionTextActive,
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* 3. Чи є в мене дівчина чи хлопець? */}
+        <View style={styles.block}>
+          <Text style={[styles.label, { color: theme.textMuted }]}>
+            Чи є в тебе дівчина чи хлопець?
+          </Text>
+          <View style={styles.row}>
+            {(
+              [
+                [true, 'Так'],
+                [false, 'Ні'],
+              ] as const
+            ).map(([val, label]) => {
+              const active = setup.hasPartner === val;
+              return (
+                <Pressable
+                  key={label}
+                  onPress={() => onChange({ ...setup, hasPartner: val })}
+                  style={[
+                    styles.optionBtn,
+                    {
+                      backgroundColor: active
+                        ? theme.activeOptionBg
+                        : theme.bgCard,
+                      borderColor: active ? theme.text : theme.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.optionText,
+                      { color: active ? theme.text : theme.textMuted },
+                      active && styles.optionTextActive,
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      </View>
+
+      <Pressable
+        disabled={!isComplete}
+        onPress={onContinue}
+        style={({ pressed }) => [
+          styles.continueBtn,
+          isComplete
+            ? { backgroundColor: theme.primaryBtnBg }
+            : {
+                backgroundColor: theme.bgCard,
+                borderWidth: 1,
+                borderColor: theme.border,
+              },
+          pressed && isComplete && { opacity: 0.85 },
+        ]}
+      >
+        <Text
+          style={[
+            styles.continueText,
+            { color: isComplete ? theme.primaryBtnText : theme.textDim },
+          ]}
+        >
+          Далі →
+        </Text>
+      </Pressable>
+    </Animated.View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    justifyContent: 'space-between',
+    paddingVertical: 32,
+    paddingHorizontal: 24,
+  },
+  header: {
+    gap: 10,
+  },
+  backButton: {
+    alignSelf: 'flex-start',
+    paddingVertical: 4,
+  },
+  backText: {
+    fontSize: 13,
+    letterSpacing: 0.8,
+  },
+  title: {
+    fontSize: 26,
+    fontWeight: '300',
+    lineHeight: 34,
+    letterSpacing: 0.5,
+  },
+  questions: {
+    gap: 18,
+  },
+  block: {
+    gap: 8,
+  },
+  label: {
+    fontSize: 12,
+    letterSpacing: 0.6,
+  },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  themeToggle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  themeIcon: {
+    fontSize: 18,
+  },
+  row: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  optionBtn: {
+    flex: 1,
+    paddingVertical: 13,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  optionText: {
+    fontSize: 14,
+    letterSpacing: 0.3,
+  },
+  optionTextActive: {
+    fontWeight: '600',
+  },
+  continueBtn: {
+    width: '100%',
+    paddingVertical: 15,
+    borderRadius: 16,
+    alignItems: 'center',
+  },
+  continueText: {
+    fontSize: 15,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+  },
+});
