@@ -460,7 +460,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onPressLonely }) => {
                 isHolding && styles.mainButtonHolding,
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Мені одиноко — натисни і тримай"
+              accessibilityLabel="Відгукнись — натисни і тримай"
             >
               <Animated.View
                 pointerEvents="none"
@@ -474,7 +474,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onPressLonely }) => {
               />
               <View style={[styles.innerRing, { borderColor: theme.border }]}>
                 <Text style={[styles.buttonText, { color: theme.text }]}>
-                  Мені{'\n'}одиноко
+                  Відгукнись
                 </Text>
                 <Text
                   style={[
