@@ -165,18 +165,6 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
           <Text style={[styles.peerMeta, { color: intent.accent }]}>
             {intent.symbol} {companion.distance}
           </Text>
-          {companion.inRelationship && (
-            <View
-              style={[
-                styles.relationBadge,
-                { backgroundColor: theme.bgCard, borderColor: theme.borderStrong },
-              ]}
-            >
-              <Text style={[styles.relationText, { color: theme.textMuted }]}>
-                ♡ Вже у стосунках · не шукає романтики
-              </Text>
-            </View>
-          )}
         </View>
         <View style={styles.headerActions}>
           <Pressable
@@ -205,6 +193,19 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
           </Pressable>
         </View>
       </View>
+
+      {companion.inRelationship && (
+        <View
+          style={[
+            styles.relationBanner,
+            { backgroundColor: theme.bgCard, borderBottomColor: theme.border },
+          ]}
+        >
+          <Text style={[styles.relationText, { color: theme.textMuted }]}>
+            ♡  У вашого співрозмовника вже є стосунки
+          </Text>
+        </View>
+      )}
 
       <ScrollView
         ref={scrollRef}
@@ -535,17 +536,17 @@ const styles = StyleSheet.create({
   },
   headerLeft: {
     flex: 1,
-    alignItems: 'flex-start',
   },
-  relationBadge: {
-    marginTop: 6,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 999,
-    borderWidth: 1,
+  relationBanner: {
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderBottomWidth: 1,
+    alignItems: 'center',
   },
   relationText: {
-    fontSize: 11,
+    fontSize: 12,
+    letterSpacing: 0.4,
+    textAlign: 'center',
   },
   headerActions: {
     flexDirection: 'row',
