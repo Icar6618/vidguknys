@@ -90,7 +90,7 @@ export const AgeGateScreen: React.FC<AgeGateScreenProps> = ({
       </View>
 
       <Text style={[styles.footer, { color: theme.textDim }]}>
-        Мені одиноко
+        Відгукнись
       </Text>
     </View>
   );

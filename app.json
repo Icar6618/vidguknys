@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Мені одиноко",
-    "slug": "meni-odynoko",
+    "name": "Відгукнись",
+    "slug": "vidguknys",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -9,10 +9,10 @@
     "backgroundColor": "#0B0D12",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.meniodynoko.app"
+      "bundleIdentifier": "com.vidguknys.app"
     },
     "android": {
-      "package": "com.meniodynoko.app",
+      "package": "com.vidguknys.app",
       "adaptiveIcon": {
         "backgroundColor": "#0B0D12",
         "foregroundImage": "./assets/android-icon-foreground.png",
