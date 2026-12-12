@@ -11,13 +11,33 @@ import {
 } from 'react-native';
 import { COLORS, CompanionProfile, IntentOption } from '../theme';
 import { useTheme } from '../ThemeContext';
+import { MapPreview } from '../components/MapPreview';
 
 interface Message {
   id: string;
   sender: 'me' | 'peer' | 'system';
   text: string;
   time: string;
+  kind?: 'text' | 'location' | 'voice' | 'photo';
+  lat?: number;
+  lng?: number;
+  duration?: number;
 }
+
+const FALLBACK_COORDS = { lat: 50.4501, lng: 30.5234 };
+
+const formatRecTime = (ms: number) => {
+  const totalTenths = Math.floor(ms / 100);
+  const mins = Math.floor(totalTenths / 600);
+  const secs = Math.floor((totalTenths % 600) / 10);
+  const tenths = totalTenths % 10;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')},${tenths}`;
+};
+
+const formatDuration = (sec: number) =>
+  `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+
+const WAVE = [6, 10, 14, 9, 16, 12, 7, 13, 18, 11, 8, 15, 10, 6, 12, 9, 14, 7, 11, 8];
 
 interface PermissionsState {
   photo: boolean;
@@ -59,7 +79,17 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const [meetModalVisible, setMeetModalVisible] = useState(false);
   const [meetRequested, setMeetRequested] = useState(false);
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
-  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
+  const [locationModalOpen, setLocationModalOpen] = useState(false);
+  const [locCoords, setLocCoords] = useState<{ lat: number; lng: number } | null>(
+    null
+  );
+  const [isRecording, setIsRecording] = useState(false);
+  const [recElapsed, setRecElapsed] = useState(0);
+  const [cancelArmed, setCancelArmed] = useState(false);
+  const recStartRef = useRef(0);
+  const recTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const touchStartRef = useRef({ x: 0, y: 0 });
+  const cancelArmedRef = useRef(false);
   const [permissions, setPermissions] = useState<PermissionsState>({
     photo: true,
     video: true,
@@ -74,7 +104,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
     scrollRef.current?.scrollToEnd({ animated: true });
   }, [messages, isTyping]);
 
-  const sendMessage = (textToSend?: string) => {
+  const sendMessage = (textToSend?: string, extra?: Partial<Message>) => {
     const trimmed = (textToSend ?? input).trim();
     if (!trimmed) return;
 
@@ -83,6 +113,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
       sender: 'me',
       text: trimmed,
       time: getTime(),
+      ...extra,
     };
 
     setMessages((prev) => [...prev, myMsg]);
@@ -117,43 +148,143 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
     setMeetRequested(true);
   };
 
-  const handleSendAttachment = (type: 'photo' | 'video' | 'gps') => {
+  const handleSendPhoto = () => {
     setAttachMenuOpen(false);
-
-    if (type === 'photo') {
-      sendMessage('📷 [Фото надіслано]');
-      return;
-    }
-    if (type === 'video') {
-      sendMessage('🎥 [Відео надіслано]');
-      return;
-    }
-    if (type === 'gps') {
-      if (typeof navigator !== 'undefined' && navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            const lat = pos.coords.latitude.toFixed(5);
-            const lng = pos.coords.longitude.toFixed(5);
-            sendMessage(`📍 Мої координати: ${lat}, ${lng}`);
-          },
-          () => {
-            sendMessage('📍 Мої координати: 50.45010, 30.52340');
-          }
-        );
-      } else {
-        sendMessage('📍 Мої координати: 50.45010, 30.52340');
-      }
-    }
+    sendMessage('Фото', { kind: 'photo' });
   };
 
-  const handleVoicePress = () => {
-    if (!isRecordingVoice) {
-      setIsRecordingVoice(true);
+  const openLocationPicker = () => {
+    setAttachMenuOpen(false);
+    setLocCoords(null);
+    setLocationModalOpen(true);
+    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) =>
+          setLocCoords({
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+          }),
+        () => setLocCoords(FALLBACK_COORDS),
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
     } else {
-      setIsRecordingVoice(false);
-      sendMessage('🎙 [Голосове повідомлення · 0:04]');
+      setLocCoords(FALLBACK_COORDS);
     }
   };
+
+  const sendLocation = () => {
+    if (!locCoords) return;
+    setLocationModalOpen(false);
+    sendMessage('Місцезнаходження', {
+      kind: 'location',
+      lat: locCoords.lat,
+      lng: locCoords.lng,
+    });
+  };
+
+  const stopRecTimer = () => {
+    if (recTimerRef.current) {
+      clearInterval(recTimerRef.current);
+      recTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => stopRecTimer, []);
+
+  const startRecording = (x: number, y: number) => {
+    touchStartRef.current = { x, y };
+    cancelArmedRef.current = false;
+    setCancelArmed(false);
+    recStartRef.current = Date.now();
+    setRecElapsed(0);
+    setIsRecording(true);
+    stopRecTimer();
+    recTimerRef.current = setInterval(() => {
+      setRecElapsed(Date.now() - recStartRef.current);
+    }, 100);
+  };
+
+  const moveRecording = (x: number, y: number) => {
+    const dist = Math.hypot(
+      x - touchStartRef.current.x,
+      y - touchStartRef.current.y
+    );
+    const armed = dist > 80;
+    if (armed !== cancelArmedRef.current) {
+      cancelArmedRef.current = armed;
+      setCancelArmed(armed);
+    }
+  };
+
+  const finishRecording = () => {
+    stopRecTimer();
+    const elapsed = Date.now() - recStartRef.current;
+    setIsRecording(false);
+    setCancelArmed(false);
+    if (cancelArmedRef.current || elapsed < 500) return;
+    sendMessage('Голосове повідомлення', {
+      kind: 'voice',
+      duration: Math.max(1, Math.round(elapsed / 1000)),
+    });
+  };
+
+  const renderBubbleContent = (msg: Message) => {
+    if (msg.kind === 'location' && msg.lat !== undefined && msg.lng !== undefined) {
+      return (
+        <View style={styles.locBubble}>
+          <MapPreview lat={msg.lat} lng={msg.lng} height={150} dim={!theme.isLight} />
+          <View style={styles.locTimeChip}>
+            <Text style={styles.locTimeText}>{msg.time}</Text>
+          </View>
+        </View>
+      );
+    }
+    if (msg.kind === 'voice') {
+      return (
+        <>
+          <View style={styles.voiceRow}>
+            <View style={[styles.voicePlay, { backgroundColor: intent.accent }]}>
+              <Text style={styles.voicePlayIcon}>▶</Text>
+            </View>
+            <View style={styles.waveRow}>
+              {WAVE.map((h, i) => (
+                <View
+                  key={i}
+                  style={[
+                    styles.waveBar,
+                    { height: h, backgroundColor: theme.textMuted },
+                  ]}
+                />
+              ))}
+            </View>
+          </View>
+          <Text style={[styles.bubbleTime, { color: theme.textDim }]}>
+            {formatDuration(msg.duration ?? 1)} · {msg.time}
+          </Text>
+        </>
+      );
+    }
+    if (msg.kind === 'photo') {
+      return (
+        <>
+          <View style={[styles.photoBox, { backgroundColor: theme.bgCard }]}>
+            <Text style={[styles.photoIcon, { color: theme.textMuted }]}>▨</Text>
+            <Text style={[styles.photoLabel, { color: theme.textMuted }]}>Фото</Text>
+          </View>
+          <Text style={[styles.bubbleTime, { color: theme.textDim }]}>{msg.time}</Text>
+        </>
+      );
+    }
+    return (
+      <>
+        <Text style={[styles.bubbleText, { color: theme.text }]}>{msg.text}</Text>
+        <Text style={[styles.bubbleTime, { color: theme.textDim }]}>{msg.time}</Text>
+      </>
+    );
+  };
+
+  const showMic =
+    meetRequested && permissions.voice && (isRecording || !input.trim());
 
   return (
     <KeyboardAvoidingView
@@ -211,6 +342,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
         ref={scrollRef}
         style={styles.messages}
         contentContainerStyle={styles.messagesContent}
+        showsVerticalScrollIndicator={false}
       >
         <Text style={[styles.sessionNote, { color: theme.textDim }]}>
           Анонімна розмова · зникне після завершення
@@ -234,6 +366,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
               key={msg.id}
               style={[
                 styles.bubble,
+                msg.kind === 'location' && styles.bubbleMedia,
                 msg.sender === 'me'
                   ? [
                       styles.myBubble,
@@ -251,12 +384,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
                     ],
               ]}
             >
-              <Text style={[styles.bubbleText, { color: theme.text }]}>
-                {msg.text}
-              </Text>
-              <Text style={[styles.bubbleTime, { color: theme.textDim }]}>
-                {msg.time}
-              </Text>
+              {renderBubbleContent(msg)}
             </View>
           )
         )}
@@ -302,42 +430,47 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
       )}
 
       {attachMenuOpen && meetRequested && (
-        <View
-          style={[
-            styles.attachMenu,
-            { backgroundColor: theme.bgCard, borderColor: theme.borderStrong },
-          ]}
-        >
-          {permissions.photo && (
-            <Pressable
-              onPress={() => handleSendAttachment('photo')}
-              style={styles.attachItem}
-            >
-              <Text style={styles.attachEmoji}>📷</Text>
-              <Text style={[styles.attachLabel, { color: theme.text }]}>Фото</Text>
-            </Pressable>
-          )}
-          {permissions.video && (
-            <Pressable
-              onPress={() => handleSendAttachment('video')}
-              style={styles.attachItem}
-            >
-              <Text style={styles.attachEmoji}>🎥</Text>
-              <Text style={[styles.attachLabel, { color: theme.text }]}>Відео</Text>
-            </Pressable>
-          )}
-          {permissions.gps && (
-            <Pressable
-              onPress={() => handleSendAttachment('gps')}
-              style={styles.attachItem}
-            >
-              <Text style={styles.attachEmoji}>📍</Text>
-              <Text style={[styles.attachLabel, { color: theme.text }]}>
-                Координати
-              </Text>
-            </Pressable>
-          )}
-        </View>
+        <>
+          <Pressable
+            style={styles.menuBackdrop}
+            onPress={() => setAttachMenuOpen(false)}
+          />
+          <View
+            style={[
+              styles.attachMenu,
+              { backgroundColor: theme.bgElevated, borderColor: theme.border },
+            ]}
+          >
+            {(permissions.photo || permissions.video) && (
+              <Pressable
+                onPress={handleSendPhoto}
+                style={({ pressed }) => [
+                  styles.attachItem,
+                  pressed && { backgroundColor: theme.activeOptionBg },
+                ]}
+              >
+                <Text style={[styles.attachIcon, { color: theme.textMuted }]}>▨</Text>
+                <Text style={[styles.attachLabel, { color: theme.text }]}>
+                  Фото або відео
+                </Text>
+              </Pressable>
+            )}
+            {permissions.gps && (
+              <Pressable
+                onPress={openLocationPicker}
+                style={({ pressed }) => [
+                  styles.attachItem,
+                  pressed && { backgroundColor: theme.activeOptionBg },
+                ]}
+              >
+                <Text style={[styles.attachIcon, { color: theme.textMuted }]}>⌖</Text>
+                <Text style={[styles.attachLabel, { color: theme.text }]}>
+                  Місцезнаходження
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        </>
       )}
 
       <View
@@ -346,65 +479,94 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
           { borderTopColor: theme.border, backgroundColor: theme.bg },
         ]}
       >
-        {meetRequested && (
-          <Pressable
-            onPress={() => setAttachMenuOpen((v) => !v)}
-            style={styles.iconBtn}
-            hitSlop={8}
-            accessibilityLabel="Прикріпити медіа"
-          >
+        {isRecording ? (
+          <View style={styles.recordBar}>
+            <View style={styles.recDot} />
+            <Text style={[styles.recTime, { color: theme.text }]}>
+              {formatRecTime(recElapsed)}
+            </Text>
             <Text
+              numberOfLines={1}
               style={[
-                styles.iconText,
-                { color: attachMenuOpen ? intent.accent : theme.textMuted },
+                styles.recHint,
+                { color: cancelArmed ? '#E5534B' : theme.textMuted },
               ]}
             >
-              📎
+              {cancelArmed
+                ? 'Відпустіть, щоб скасувати'
+                : 'Відпустіть поза цим полем, щоб скасувати'}
             </Text>
-          </Pressable>
+          </View>
+        ) : (
+          <>
+            {meetRequested && (
+              <Pressable
+                onPress={() => setAttachMenuOpen((v) => !v)}
+                style={styles.iconBtn}
+                hitSlop={8}
+                accessibilityLabel="Прикріпити"
+              >
+                <Text
+                  style={[
+                    styles.clipIcon,
+                    { color: attachMenuOpen ? intent.accent : theme.textMuted },
+                  ]}
+                >
+                  ⊕
+                </Text>
+              </Pressable>
+            )}
+
+            <TextInput
+              value={input}
+              onChangeText={setInput}
+              placeholder="Повідомлення…"
+              placeholderTextColor={theme.textDim}
+              style={[
+                styles.input,
+                {
+                  backgroundColor: theme.bgCard,
+                  borderColor: theme.border,
+                  color: theme.text,
+                },
+              ]}
+              onSubmitEditing={() => sendMessage()}
+              returnKeyType="send"
+            />
+          </>
         )}
 
-        <TextInput
-          value={input}
-          onChangeText={setInput}
-          placeholder={
-            isRecordingVoice ? 'Запис голосового… натисни 🎙 щоб надіслати' : 'Повідомлення…'
-          }
-          placeholderTextColor={isRecordingVoice ? intent.accent : theme.textDim}
-          style={[
-            styles.input,
-            {
-              backgroundColor: theme.bgCard,
-              borderColor: theme.border,
-              color: theme.text,
-            },
-          ]}
-          onSubmitEditing={() => sendMessage()}
-          returnKeyType="send"
-        />
-
-        {meetRequested && !input.trim() && permissions.voice ? (
-          <Pressable
-            onPress={handleVoicePress}
+        {showMic ? (
+          <View
+            onStartShouldSetResponder={() => true}
+            onMoveShouldSetResponder={() => true}
+            onResponderTerminationRequest={() => false}
+            onResponderGrant={(e) =>
+              startRecording(e.nativeEvent.pageX, e.nativeEvent.pageY)
+            }
+            onResponderMove={(e) =>
+              moveRecording(e.nativeEvent.pageX, e.nativeEvent.pageY)
+            }
+            onResponderRelease={finishRecording}
+            onResponderTerminate={finishRecording}
             style={[
-              styles.iconBtn,
-              isRecordingVoice && {
-                backgroundColor: intent.accentSoft,
-                borderRadius: 20,
-              },
+              styles.micBtn,
+              isRecording
+                ? { backgroundColor: cancelArmed ? '#E5534B' : intent.accent }
+                : { backgroundColor: 'transparent' },
+              isRecording && styles.micBtnActive,
             ]}
-            hitSlop={8}
-            accessibilityLabel="Голосове повідомлення"
+            accessibilityLabel="Утримуйте, щоб записати голосове"
           >
             <Text
               style={[
-                styles.iconText,
-                { color: isRecordingVoice ? intent.accent : theme.textMuted },
+                styles.micIcon,
+                { color: isRecording ? '#0B0D12' : theme.textMuted },
               ]}
             >
               🎙
             </Text>
-          </Pressable>
+          </View>
         ) : (
           <Pressable
             onPress={() => sendMessage()}
@@ -418,6 +580,69 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
           </Pressable>
         )}
       </View>
+
+      {locationModalOpen && (
+        <View style={styles.locOverlay}>
+          <Pressable
+            style={styles.locBackdrop}
+            onPress={() => setLocationModalOpen(false)}
+          />
+          <View
+            style={[
+              styles.locCard,
+              { backgroundColor: theme.bgElevated, borderColor: theme.border },
+            ]}
+          >
+            <View style={styles.locHeader}>
+              <Text style={[styles.locTitle, { color: theme.text }]}>
+                Місцезнаходження
+              </Text>
+              <Pressable onPress={() => setLocationModalOpen(false)} hitSlop={10}>
+                <Text style={[styles.locClose, { color: theme.textMuted }]}>✕</Text>
+              </Pressable>
+            </View>
+
+            {locCoords ? (
+              <MapPreview
+                lat={locCoords.lat}
+                lng={locCoords.lng}
+                height={230}
+                dim={!theme.isLight}
+              />
+            ) : (
+              <View style={[styles.locLoading, { backgroundColor: theme.bgCard }]}>
+                <Text style={[styles.locLoadingText, { color: theme.textMuted }]}>
+                  Визначаємо ваше місцезнаходження…
+                </Text>
+              </View>
+            )}
+
+            <Pressable
+              disabled={!locCoords}
+              onPress={sendLocation}
+              style={({ pressed }) => [
+                styles.locSendRow,
+                pressed && { backgroundColor: theme.activeOptionBg },
+                !locCoords && { opacity: 0.5 },
+              ]}
+            >
+              <View style={[styles.locSendIcon, { backgroundColor: intent.accent }]}>
+                <Text style={styles.locSendIconText}>⌖</Text>
+              </View>
+              <View style={styles.locSendInfo}>
+                <Text style={[styles.locSendTitle, { color: theme.text }]}>
+                  Надіслати цю точку
+                </Text>
+                <Text style={[styles.locSendSub, { color: theme.textMuted }]}>
+                  {locCoords
+                    ? `${locCoords.lat.toFixed(5)}, ${locCoords.lng.toFixed(5)}`
+                    : '…'}
+                </Text>
+              </View>
+            </Pressable>
+          </View>
+        </View>
+      )}
 
       {meetModalVisible && (
         <View style={[styles.modalOverlay, { backgroundColor: theme.bg }]}>
@@ -690,26 +915,223 @@ const styles = StyleSheet.create({
   iconText: {
     fontSize: 19,
   },
+  clipIcon: {
+    fontSize: 24,
+    lineHeight: 26,
+  },
+  menuBackdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 15,
+  },
   attachMenu: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    marginHorizontal: 16,
-    marginBottom: 8,
-    borderRadius: 16,
+    position: 'absolute',
+    left: 14,
+    bottom: 72,
+    minWidth: 220,
+    paddingVertical: 6,
+    borderRadius: 14,
     borderWidth: 1,
+    zIndex: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 18,
+    elevation: 12,
   },
   attachItem: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
   },
-  attachEmoji: {
+  attachIcon: {
     fontSize: 20,
+    width: 24,
+    textAlign: 'center',
   },
   attachLabel: {
+    fontSize: 15,
+  },
+  recordBar: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 8,
+    height: 42,
+  },
+  recDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: '#E5534B',
+  },
+  recTime: {
+    fontSize: 14,
+    fontVariant: ['tabular-nums'],
+    minWidth: 58,
+  },
+  recHint: {
+    flex: 1,
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  micBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+    userSelect: 'none',
+  },
+  micBtnActive: {
+    transform: [{ scale: 1.25 }],
+  },
+  micIcon: {
+    fontSize: 19,
+  },
+  bubbleMedia: {
+    padding: 0,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    overflow: 'hidden',
+    width: 240,
+  },
+  locBubble: {
+    width: '100%',
+  },
+  locTimeChip: {
+    position: 'absolute',
+    right: 8,
+    bottom: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: 'rgba(11, 13, 18, 0.7)',
+  },
+  locTimeText: {
+    color: '#E8E6E1',
     fontSize: 11,
+  },
+  voiceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  voicePlay: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  voicePlayIcon: {
+    color: '#0B0D12',
+    fontSize: 13,
+    marginLeft: 2,
+  },
+  waveRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    height: 20,
+  },
+  waveBar: {
+    width: 3,
+    borderRadius: 2,
+  },
+  photoBox: {
+    width: 200,
+    height: 130,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  photoIcon: {
+    fontSize: 30,
+  },
+  photoLabel: {
+    fontSize: 12,
+  },
+  locOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    justifyContent: 'center',
+    padding: 16,
+    zIndex: 25,
+  },
+  locBackdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+  },
+  locCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  locHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+  },
+  locTitle: {
+    fontSize: 18,
+    fontWeight: '500',
+  },
+  locClose: {
+    fontSize: 18,
+  },
+  locLoading: {
+    height: 230,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  locLoadingText: {
+    fontSize: 13,
+  },
+  locSendRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+  },
+  locSendIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  locSendIconText: {
+    color: '#0B0D12',
+    fontSize: 20,
+  },
+  locSendInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  locSendTitle: {
+    fontSize: 15,
+    fontWeight: '500',
+  },
+  locSendSub: {
+    fontSize: 12,
   },
   systemBubble: {
     alignSelf: 'center',
