@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { COLORS, CompanionProfile, IntentOption } from '../theme';
 import { useTheme } from '../ThemeContext';
-import { MapPreview } from '../components/MapPreview';
+import { getWalkInfo, MapPreview } from '../components/MapPreview';
 
 interface Message {
   id: string;
@@ -21,6 +21,8 @@ interface Message {
   kind?: 'text' | 'location' | 'voice' | 'photo';
   lat?: number;
   lng?: number;
+  peerLat?: number;
+  peerLng?: number;
   duration?: number;
 }
 
@@ -83,6 +85,14 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const [locCoords, setLocCoords] = useState<{ lat: number; lng: number } | null>(
     null
   );
+  const [mySentLoc, setMySentLoc] = useState<{ lat: number; lng: number } | null>(
+    null
+  );
+  const [peerSentLoc, setPeerSentLoc] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
+  const [routeModalOpen, setRouteModalOpen] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [recElapsed, setRecElapsed] = useState(0);
   const [cancelArmed, setCancelArmed] = useState(false);
@@ -175,11 +185,48 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const sendLocation = () => {
     if (!locCoords) return;
     setLocationModalOpen(false);
-    sendMessage('Місцезнаходження', {
+    const sent = { lat: locCoords.lat, lng: locCoords.lng };
+    setMySentLoc(sent);
+
+    const myMsg: Message = {
+      id: `me-loc-${Date.now()}`,
+      sender: 'me',
+      text: 'Місцезнаходження',
+      time: getTime(),
       kind: 'location',
-      lat: locCoords.lat,
-      lng: locCoords.lng,
-    });
+      lat: sent.lat,
+      lng: sent.lng,
+      peerLat: peerSentLoc?.lat,
+      peerLng: peerSentLoc?.lng,
+    };
+    setMessages((prev) => [...prev, myMsg]);
+
+    // Simulate companion also sharing their coordinates nearby (~450–750m away)
+    if (!peerSentLoc) {
+      setIsTyping(true);
+      setTimeout(() => {
+        const peerLoc = {
+          lat: sent.lat + 0.0042,
+          lng: sent.lng + 0.0051,
+        };
+        setPeerSentLoc(peerLoc);
+        setIsTyping(false);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `peer-loc-${Date.now()}`,
+            sender: 'peer',
+            text: 'Місцезнаходження',
+            time: getTime(),
+            kind: 'location',
+            lat: sent.lat,
+            lng: sent.lng,
+            peerLat: peerLoc.lat,
+            peerLng: peerLoc.lng,
+          },
+        ]);
+      }, 1500);
+    }
   };
 
   const stopRecTimer = () => {
@@ -230,13 +277,44 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
 
   const renderBubbleContent = (msg: Message) => {
     if (msg.kind === 'location' && msg.lat !== undefined && msg.lng !== undefined) {
+      const hasBoth = msg.peerLat !== undefined && msg.peerLng !== undefined;
+      const walk = hasBoth
+        ? getWalkInfo(msg.lat, msg.lng, msg.peerLat!, msg.peerLng!)
+        : null;
       return (
-        <View style={styles.locBubble}>
-          <MapPreview lat={msg.lat} lng={msg.lng} height={150} dim={!theme.isLight} />
+        <Pressable
+          onPress={() => {
+            if (hasBoth) setRouteModalOpen(true);
+          }}
+          style={styles.locBubble}
+        >
+          <MapPreview
+            lat={msg.lat}
+            lng={msg.lng}
+            peerLat={msg.peerLat}
+            peerLng={msg.peerLng}
+            height={165}
+            dim={!theme.isLight}
+          />
+          {walk && (
+            <View
+              style={[
+                styles.walkStrip,
+                { backgroundColor: theme.bgElevated, borderTopColor: theme.border },
+              ]}
+            >
+              <Text style={[styles.walkStripText, { color: theme.text }]}>
+                🚶 ~{walk.walkMinutes} хв пішки · {walk.distanceLabel}
+              </Text>
+              <Text style={[styles.walkStripHint, { color: theme.textMuted }]}>
+                відкрити
+              </Text>
+            </View>
+          )}
           <View style={styles.locTimeChip}>
             <Text style={styles.locTimeText}>{msg.time}</Text>
           </View>
-        </View>
+        </Pressable>
       );
     }
     if (msg.kind === 'voice') {
@@ -644,6 +722,65 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
         </View>
       )}
 
+      {routeModalOpen && mySentLoc && peerSentLoc && (
+        <View style={styles.locOverlay}>
+          <Pressable
+            style={styles.locBackdrop}
+            onPress={() => setRouteModalOpen(false)}
+          />
+          <View
+            style={[
+              styles.locCard,
+              { backgroundColor: theme.bgElevated, borderColor: theme.border },
+            ]}
+          >
+            <View style={styles.locHeader}>
+              <Text style={[styles.locTitle, { color: theme.text }]}>
+                Відстань до співрозмовника
+              </Text>
+              <Pressable onPress={() => setRouteModalOpen(false)} hitSlop={10}>
+                <Text style={[styles.locClose, { color: theme.textMuted }]}>✕</Text>
+              </Pressable>
+            </View>
+
+            <MapPreview
+              lat={mySentLoc.lat}
+              lng={mySentLoc.lng}
+              peerLat={peerSentLoc.lat}
+              peerLng={peerSentLoc.lng}
+              height={300}
+              dim={!theme.isLight}
+            />
+
+            {(() => {
+              const info = getWalkInfo(
+                mySentLoc.lat,
+                mySentLoc.lng,
+                peerSentLoc.lat,
+                peerSentLoc.lng
+              );
+              return (
+                <View style={styles.locSendRow}>
+                  <View
+                    style={[styles.locSendIcon, { backgroundColor: '#38D4FF' }]}
+                  >
+                    <Text style={styles.locSendIconText}>🚶</Text>
+                  </View>
+                  <View style={styles.locSendInfo}>
+                    <Text style={[styles.locSendTitle, { color: theme.text }]}>
+                      Іти приблизно {info.walkMinutes} хв ({info.distanceLabel})
+                    </Text>
+                    <Text style={[styles.locSendSub, { color: theme.textMuted }]}>
+                      Синя точка — ви · Шпилька — співрозмовник
+                    </Text>
+                  </View>
+                </View>
+              );
+            })()}
+          </View>
+        </View>
+      )}
+
       {meetModalVisible && (
         <View style={[styles.modalOverlay, { backgroundColor: theme.bg }]}>
           <View
@@ -1004,6 +1141,21 @@ const styles = StyleSheet.create({
   },
   locBubble: {
     width: '100%',
+  },
+  walkStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderTopWidth: 1,
+  },
+  walkStripText: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  walkStripHint: {
+    fontSize: 11,
   },
   locTimeChip: {
     position: 'absolute',
