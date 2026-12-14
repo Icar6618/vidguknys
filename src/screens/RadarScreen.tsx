@@ -9,15 +9,24 @@ import {
 } from 'react-native';
 import { COLORS, COMPANIONS, CompanionProfile, IntentOption } from '../theme';
 import { useTheme } from '../ThemeContext';
+import { UserSetup } from './ProfileSetupScreen';
+import {
+  isLiveBackendEnabled,
+  startSignalMatch,
+} from '../services/realtime';
 
 interface RadarScreenProps {
   intent: IntentOption;
-  onMatchAccepted: (companion: CompanionProfile) => void;
+  setup: UserSetup;
+  onMatchAccepted: (companion: CompanionProfile, roomId?: string) => void;
   onCancel: () => void;
 }
 
+const PEAK_HOUR_WAIT_MS = 10000;
+
 export const RadarScreen: React.FC<RadarScreenProps> = ({
   intent,
+  setup,
   onMatchAccepted,
   onCancel,
 }) => {
@@ -26,10 +35,14 @@ export const RadarScreen: React.FC<RadarScreenProps> = ({
   const wave2 = useRef(new Animated.Value(0)).current;
   const wave3 = useRef(new Animated.Value(0)).current;
 
-  const [phase, setPhase] = useState<'sending' | 'listening'>('sending');
+  const [phase, setPhase] = useState<'sending' | 'listening' | 'quiet'>(
+    'sending'
+  );
 
   const pool = COMPANIONS[intent.id];
-  const currentMatch = pool[Math.floor(Math.random() * pool.length)];
+  const demoMatch = useRef(
+    pool[Math.floor(Math.random() * pool.length)]
+  ).current;
 
   useEffect(() => {
     const startWave = (anim: Animated.Value, delay: number) =>
@@ -66,15 +79,51 @@ export const RadarScreen: React.FC<RadarScreenProps> = ({
 
   useEffect(() => {
     setPhase('sending');
-
     const t1 = setTimeout(() => setPhase('listening'), 1300);
-    const t2 = setTimeout(() => {
-      onMatchAccepted(currentMatch);
-    }, 3200);
+    const tQuiet = setTimeout(() => setPhase('quiet'), PEAK_HOUR_WAIT_MS);
+
+    let cleanupSignal: (() => void) | null = null;
+
+    if (isLiveBackendEnabled()) {
+      const launchSignal = (lat: number, lng: number) => {
+        cleanupSignal = startSignalMatch(
+          {
+            intent: intent.id,
+            gender: setup.gender ?? 'boy',
+            seeking: setup.seeking ?? 'any',
+            hasPartner: setup.hasPartner === true,
+            lat,
+            lng,
+          },
+          (liveMatch) => {
+            clearTimeout(tQuiet);
+            onMatchAccepted(
+              {
+                ...demoMatch,
+                distance: liveMatch.distanceLabel,
+                inRelationship: liveMatch.peerInRelationship,
+              },
+              liveMatch.roomId
+            );
+          }
+        );
+      };
+
+      if (typeof navigator !== 'undefined' && navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => launchSignal(pos.coords.latitude, pos.coords.longitude),
+          () => launchSignal(50.4501, 30.5234),
+          { timeout: 6000 }
+        );
+      } else {
+        launchSignal(50.4501, 30.5234);
+      }
+    }
 
     return () => {
       clearTimeout(t1);
-      clearTimeout(t2);
+      clearTimeout(tQuiet);
+      cleanupSignal?.();
     };
   }, []);
 
@@ -110,25 +159,82 @@ export const RadarScreen: React.FC<RadarScreenProps> = ({
       </View>
 
       <View style={styles.center}>
-        <View style={styles.radarBox}>
-          <Animated.View style={[styles.wave, waveStyle(wave1)]} />
-          <Animated.View style={[styles.wave, waveStyle(wave2)]} />
-          <Animated.View style={[styles.wave, waveStyle(wave3)]} />
+        {phase !== 'quiet' ? (
+          <>
+            <View style={styles.radarBox}>
+              <Animated.View style={[styles.wave, waveStyle(wave1)]} />
+              <Animated.View style={[styles.wave, waveStyle(wave2)]} />
+              <Animated.View style={[styles.wave, waveStyle(wave3)]} />
+              <View
+                style={[
+                  styles.coreDot,
+                  { backgroundColor: intent.accent, shadowColor: intent.accent },
+                ]}
+              />
+            </View>
+            <Text style={[styles.statusTitle, { color: theme.text }]}>
+              {phase === 'sending'
+                ? 'Надсилаємо тихий сигнал…'
+                : 'Слухаємо, хто поруч…'}
+            </Text>
+            <Text style={[styles.statusSub, { color: theme.textMuted }]}>
+              Шукаємо людину з таким самим вибором у радіусі 5 км
+            </Text>
+          </>
+        ) : (
           <View
             style={[
-              styles.coreDot,
-              { backgroundColor: intent.accent, shadowColor: intent.accent },
+              styles.quietCard,
+              { backgroundColor: theme.bgCard, borderColor: theme.borderStrong },
             ]}
-          />
-        </View>
-        <Text style={[styles.statusTitle, { color: theme.text }]}>
-          {phase === 'sending'
-            ? 'Надсилаємо тихий сигнал…'
-            : 'Слухаємо, хто поруч…'}
-        </Text>
-        <Text style={[styles.statusSub, { color: theme.textMuted }]}>
-          Шукаємо людину з таким самим вибором у радіусі 5 км
-        </Text>
+          >
+            <Text style={[styles.quietClock, { color: intent.accent }]}>
+              18:00
+            </Text>
+            <Text style={[styles.quietTitle, { color: theme.text }]}>
+              Зараз поруч нікого немає
+            </Text>
+            <Text style={[styles.quietDesc, { color: theme.textMuted }]}>
+              Краще зайти у застосунок о 18:00 після роботи — тоді більше людей
+              онлайн одночасно, і знайти співрозмовника поруч набагато швидше.
+            </Text>
+
+            <View style={styles.quietActions}>
+              <Pressable
+                onPress={() => setPhase('listening')}
+                style={[
+                  styles.primaryBtn,
+                  { backgroundColor: theme.primaryBtnBg },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.primaryBtnText,
+                    { color: theme.primaryBtnText },
+                  ]}
+                >
+                  Продовжити пошук
+                </Text>
+              </Pressable>
+
+              {!isLiveBackendEnabled() && (
+                <Pressable
+                  onPress={() => onMatchAccepted(demoMatch)}
+                  style={[styles.secondaryBtn, { borderColor: theme.border }]}
+                >
+                  <Text
+                    style={[
+                      styles.secondaryBtnText,
+                      { color: theme.textMuted },
+                    ]}
+                  >
+                    Відкрити демо-чат
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        )}
       </View>
 
       <Pressable onPress={onCancel} style={styles.cancelBtn} hitSlop={12}>
@@ -203,76 +309,52 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     maxWidth: 280,
   },
-  matchCard: {
+  quietCard: {
     width: '100%',
-    backgroundColor: COLORS.bgCard,
-    borderWidth: 1,
-    borderColor: COLORS.borderStrong,
     borderRadius: 22,
+    borderWidth: 1,
     padding: 24,
     alignItems: 'center',
+    gap: 10,
   },
-  foundLabel: {
-    fontSize: 12,
+  quietClock: {
+    fontSize: 32,
+    fontWeight: '200',
     letterSpacing: 2,
-    textTransform: 'uppercase',
-    marginBottom: 12,
   },
-  matchName: {
-    color: COLORS.text,
-    fontSize: 24,
-    fontWeight: '300',
-    letterSpacing: 0.5,
-  },
-  matchDistance: {
-    color: COLORS.textMuted,
-    fontSize: 13,
-    marginTop: 4,
-  },
-  moodBox: {
-    marginTop: 20,
-    marginBottom: 24,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    backgroundColor: COLORS.bgElevated,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    width: '100%',
-  },
-  moodQuote: {
-    color: COLORS.text,
-    fontSize: 14,
-    fontStyle: 'italic',
+  quietTitle: {
+    fontSize: 20,
+    fontWeight: '400',
     textAlign: 'center',
-    opacity: 0.9,
   },
-  actions: {
+  quietDesc: {
+    fontSize: 13,
+    lineHeight: 20,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  quietActions: {
     width: '100%',
     gap: 10,
   },
   primaryBtn: {
     width: '100%',
-    paddingVertical: 15,
+    paddingVertical: 14,
     borderRadius: 14,
     alignItems: 'center',
   },
   primaryBtnText: {
-    color: '#0B0D12',
     fontSize: 15,
     fontWeight: '600',
-    letterSpacing: 0.4,
   },
   secondaryBtn: {
     width: '100%',
     paddingVertical: 13,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: COLORS.border,
     alignItems: 'center',
   },
   secondaryBtnText: {
-    color: COLORS.textMuted,
     fontSize: 14,
   },
   cancelBtn: {

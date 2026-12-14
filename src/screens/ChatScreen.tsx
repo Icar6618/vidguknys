@@ -12,6 +12,11 @@ import {
 import { COLORS, CompanionProfile, IntentOption } from '../theme';
 import { useTheme } from '../ThemeContext';
 import { getWalkInfo, MapPreview } from '../components/MapPreview';
+import {
+  getOrCreateUserId,
+  sendRoomMessage,
+  subscribeRoomMessages,
+} from '../services/realtime';
 
 interface Message {
   id: string;
@@ -52,6 +57,7 @@ interface PermissionsState {
 interface ChatScreenProps {
   intent: IntentOption;
   companion: CompanionProfile;
+  roomId?: string;
   onEndChat: () => void;
 }
 
@@ -65,17 +71,22 @@ const getTime = () => {
 export const ChatScreen: React.FC<ChatScreenProps> = ({
   intent,
   companion,
+  roomId,
   onEndChat,
 }) => {
   const { theme } = useTheme();
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: 'init',
-      sender: 'peer',
-      text: companion.openingMessage,
-      time: getTime(),
-    },
-  ]);
+  const [messages, setMessages] = useState<Message[]>(() =>
+    roomId
+      ? []
+      : [
+          {
+            id: 'init',
+            sender: 'peer',
+            text: companion.openingMessage,
+            time: getTime(),
+          },
+        ]
+  );
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [meetModalVisible, setMeetModalVisible] = useState(false);
@@ -114,6 +125,34 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
     scrollRef.current?.scrollToEnd({ animated: true });
   }, [messages, isTyping]);
 
+  useEffect(() => {
+    if (!roomId) return;
+    const myId = getOrCreateUserId();
+    return subscribeRoomMessages(roomId, (incoming) => {
+      if (incoming.sender_id === myId) return;
+      if (
+        incoming.kind === 'location' &&
+        incoming.lat !== undefined &&
+        incoming.lng !== undefined
+      ) {
+        setPeerSentLoc({ lat: incoming.lat, lng: incoming.lng });
+      }
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: incoming.id,
+          sender: 'peer',
+          text: incoming.text,
+          time: getTime(),
+          kind: incoming.kind,
+          lat: incoming.lat,
+          lng: incoming.lng,
+          duration: incoming.duration,
+        },
+      ]);
+    });
+  }, [roomId]);
+
   const sendMessage = (textToSend?: string, extra?: Partial<Message>) => {
     const trimmed = (textToSend ?? input).trim();
     if (!trimmed) return;
@@ -128,6 +167,17 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
 
     setMessages((prev) => [...prev, myMsg]);
     if (!textToSend) setInput('');
+
+    if (roomId) {
+      sendRoomMessage(roomId, {
+        kind: extra?.kind ?? 'text',
+        text: trimmed,
+        lat: extra?.lat,
+        lng: extra?.lng,
+        duration: extra?.duration,
+      }).catch(() => {});
+      return;
+    }
 
     setIsTyping(true);
     const delay = 1100 + Math.floor(Math.random() * 900);
@@ -200,6 +250,16 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
       peerLng: peerSentLoc?.lng,
     };
     setMessages((prev) => [...prev, myMsg]);
+
+    if (roomId) {
+      sendRoomMessage(roomId, {
+        kind: 'location',
+        text: 'Місцезнаходження',
+        lat: sent.lat,
+        lng: sent.lng,
+      }).catch(() => {});
+      return;
+    }
 
     // Simulate companion also sharing their coordinates nearby (~450–750m away)
     if (!peerSentLoc) {

@@ -23,14 +23,16 @@ function AppContent() {
   });
   const [selectedIntent, setSelectedIntent] = useState<IntentOption | null>(null);
   const [companion, setCompanion] = useState<CompanionProfile | null>(null);
+  const [roomId, setRoomId] = useState<string | undefined>(undefined);
 
   const handleSelectIntent = (intent: IntentOption) => {
     setSelectedIntent(intent);
     setScreen('radar');
   };
 
-  const handleMatchAccepted = (profile: CompanionProfile) => {
+  const handleMatchAccepted = (profile: CompanionProfile, liveRoomId?: string) => {
     setCompanion(profile);
+    setRoomId(liveRoomId);
     setScreen('chat');
   };
 
@@ -38,6 +40,7 @@ function AppContent() {
     setScreen('home');
     setSelectedIntent(null);
     setCompanion(null);
+    setRoomId(undefined);
   };
 
   return (
@@ -81,6 +84,7 @@ function AppContent() {
         {screen === 'radar' && selectedIntent && (
           <RadarScreen
             intent={selectedIntent}
+            setup={setup}
             onMatchAccepted={handleMatchAccepted}
             onCancel={() => setScreen('choice')}
           />
@@ -89,6 +93,7 @@ function AppContent() {
           <ChatScreen
             intent={selectedIntent}
             companion={companion}
+            roomId={roomId}
             onEndChat={() => setScreen('ad')}
           />
         )}
