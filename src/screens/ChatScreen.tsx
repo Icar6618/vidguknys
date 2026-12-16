@@ -64,6 +64,7 @@ interface ChatScreenProps {
   companion: CompanionProfile;
   roomId?: string;
   onEndChat: () => void;
+  onPeerEnded: () => void;
 }
 
 const getTime = () => {
@@ -78,6 +79,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   companion,
   roomId,
   onEndChat,
+  onPeerEnded,
 }) => {
   const { theme } = useTheme();
   const { settings } = useSettings();
@@ -137,6 +139,9 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const [routeModalOpen, setRouteModalOpen] = useState(false);
   const [safetyModalOpen, setSafetyModalOpen] = useState(false);
   const [reportReason, setReportReason] = useState<string | null>(null);
+  const [closedByPeer, setClosedByPeer] = useState<'blocked' | 'ended' | null>(
+    null
+  );
   const [isRecording, setIsRecording] = useState(false);
   const [recElapsed, setRecElapsed] = useState(0);
   const [cancelArmed, setCancelArmed] = useState(false);
@@ -176,6 +181,16 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
       if (incoming.sender_id === myId) return;
       if (peerTypingTimerRef.current) clearTimeout(peerTypingTimerRef.current);
       setIsTyping(false);
+      if (incoming.text === '__CHAT_BLOCKED__') {
+        setClosedByPeer('blocked');
+        notifyIncoming();
+        return;
+      }
+      if (incoming.text === '__CHAT_ENDED__') {
+        setClosedByPeer('ended');
+        notifyIncoming();
+        return;
+      }
       if (incoming.text === '__MEET_INVITE__' || incoming.text === '__MEET_OK__') {
         if (myMeetRef.current) {
           setPeerMeetConfirmed(true);
@@ -304,7 +319,23 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
     Linking.openURL(url).catch(() => {});
   };
 
+  const handleEndChatByMe = () => {
+    if (roomId) {
+      sendRoomMessage(roomId, {
+        kind: 'text',
+        text: '__CHAT_ENDED__',
+      }).catch(() => {});
+    }
+    onEndChat();
+  };
+
   const handleReportOrBlock = (action: 'report' | 'block') => {
+    if (roomId) {
+      sendRoomMessage(roomId, {
+        kind: 'text',
+        text: '__CHAT_BLOCKED__',
+      }).catch(() => {});
+    }
     if (typeof window !== 'undefined' && window.localStorage) {
       try {
         const key = 'vidguknys_blocked';
@@ -319,7 +350,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
     }
     setSafetyModalOpen(false);
     setReportReason(null);
-    onEndChat();
+    onPeerEnded();
   };
 
   const togglePermission = (key: keyof PermissionsState) => {
@@ -615,7 +646,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
             </Text>
           </Pressable>
           <Pressable
-            onPress={onEndChat}
+            onPress={handleEndChatByMe}
             style={[styles.endBtn, { borderColor: theme.border }]}
             hitSlop={8}
           >
@@ -1069,6 +1100,52 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
                 </Text>
               </Pressable>
             </View>
+          </View>
+        </View>
+      )}
+
+      {closedByPeer && (
+        <View style={[styles.modalOverlay, { backgroundColor: theme.bg }]}>
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: theme.bgCard,
+                borderColor:
+                  closedByPeer === 'blocked' ? '#E5534B' : theme.borderStrong,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.modalTitle,
+                {
+                  color: closedByPeer === 'blocked' ? '#E5534B' : theme.text,
+                },
+              ]}
+            >
+              {closedByPeer === 'blocked'
+                ? 'Вас заблоковано'
+                : 'Чат завершено'}
+            </Text>
+            <Text style={[styles.modalSubtitle, { color: theme.textMuted }]}>
+              {closedByPeer === 'blocked'
+                ? 'Співрозмовник заблокував вас і завершив розмову.'
+                : 'Співрозмовник завершив цю розмову.'}
+            </Text>
+            <Pressable
+              onPress={onPeerEnded}
+              style={[
+                styles.confirmBtn,
+                { backgroundColor: theme.primaryBtnBg },
+              ]}
+            >
+              <Text
+                style={[styles.confirmBtnText, { color: theme.primaryBtnText }]}
+              >
+                На головну
+              </Text>
+            </Pressable>
           </View>
         </View>
       )}

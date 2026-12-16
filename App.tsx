@@ -141,6 +141,7 @@ function AppContent() {
             companion={companion}
             roomId={roomId}
             onEndChat={() => (adsDisabled ? handleReset() : setScreen('ad'))}
+            onPeerEnded={handleReset}
           />
         )}
         {screen === 'ad' && <AdScreen onFinishAd={handleReset} />}
