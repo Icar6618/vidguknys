@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { CompanionProfile, INTENTS, IntentOption } from './src/theme';
 import { ThemeProvider, useTheme } from './src/ThemeContext';
 import { SettingsProvider, useSettings } from './src/SettingsContext';
+import { I18nProvider } from './src/I18nContext';
 import {
   broadcastQuickChatAccept,
   QuickChatInvite,
@@ -14,6 +15,7 @@ import { soundEngine } from './src/utils/sound';
 import { pulseVibration } from './src/utils/vibration';
 import { initAdMob, showNativeInterstitialAd } from './src/services/admob';
 import { initPushNotifications } from './src/services/push';
+import { LanguageScreen } from './src/screens/LanguageScreen';
 import { AgeGateScreen } from './src/screens/AgeGateScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { ProfileSetupScreen, UserSetup } from './src/screens/ProfileSetupScreen';
@@ -25,6 +27,8 @@ import { NoAdsScreen } from './src/screens/NoAdsScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 
 type Screen =
+  | 'language'
+  | 'languageSettings'
   | 'age'
   | 'home'
   | 'noAds'
@@ -40,7 +44,7 @@ function AppContent() {
   const { settings } = useSettings();
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
-  const [screen, setScreen] = useState<Screen>('age');
+  const [screen, setScreen] = useState<Screen>('language');
   const screenRef = useRef<Screen>(screen);
   screenRef.current = screen;
   const [setup, setSetup] = useState<UserSetup>({
@@ -245,6 +249,15 @@ function AppContent() {
             </View>
           </View>
         )}
+        {screen === 'language' && (
+          <LanguageScreen onDone={() => setScreen('age')} />
+        )}
+        {screen === 'languageSettings' && (
+          <LanguageScreen
+            isFromSettings
+            onDone={() => setScreen('settings')}
+          />
+        )}
         {screen === 'age' && (
           <AgeGateScreen onConfirmAdult={() => setScreen('home')} />
         )}
@@ -267,6 +280,7 @@ function AppContent() {
           <SettingsScreen
             adsDisabled={adsDisabled}
             onOpenNoAds={() => setScreen('noAds')}
+            onOpenLanguage={() => setScreen('languageSettings')}
             onBack={() => setScreen('home')}
           />
         )}
@@ -327,11 +341,13 @@ function AppContent() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <SettingsProvider>
-        <AppContent />
-      </SettingsProvider>
-    </ThemeProvider>
+    <I18nProvider>
+      <ThemeProvider>
+        <SettingsProvider>
+          <AppContent />
+        </SettingsProvider>
+      </ThemeProvider>
+    </I18nProvider>
   );
 }
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../ThemeContext';
+import { useI18n } from '../I18nContext';
 import { PRIVACY_POLICY_URL } from '../services/billing';
 
 interface AgeGateScreenProps {
@@ -11,6 +12,7 @@ export const AgeGateScreen: React.FC<AgeGateScreenProps> = ({
   onConfirmAdult,
 }) => {
   const { theme } = useTheme();
+  const { t } = useI18n();
   const [denied, setDenied] = useState(false);
 
   return (
@@ -29,10 +31,10 @@ export const AgeGateScreen: React.FC<AgeGateScreenProps> = ({
         {!denied ? (
           <>
             <Text style={[styles.title, { color: theme.text }]}>
-              Вам вже є 18 років?
+              {t.ageTitle}
             </Text>
             <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-              Застосунок призначений лише для повнолітніх користувачів.
+              {t.ageSubtitle}
             </Text>
 
             <View style={styles.actions}>
@@ -50,7 +52,7 @@ export const AgeGateScreen: React.FC<AgeGateScreenProps> = ({
                     { color: theme.primaryBtnText },
                   ]}
                 >
-                  Так, мені є 18
+                  {t.ageYes}
                 </Text>
               </Pressable>
 
@@ -65,7 +67,7 @@ export const AgeGateScreen: React.FC<AgeGateScreenProps> = ({
                 <Text
                   style={[styles.secondaryBtnText, { color: theme.textMuted }]}
                 >
-                  Ні
+                  {t.ageNo}
                 </Text>
               </Pressable>
             </View>
@@ -73,10 +75,10 @@ export const AgeGateScreen: React.FC<AgeGateScreenProps> = ({
         ) : (
           <>
             <Text style={[styles.title, { color: theme.text }]}>
-              Доступ обмежено
+              {t.ageDeniedTitle}
             </Text>
             <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-              На жаль, користуватися застосунком можна лише з 18 років.
+              {t.ageDeniedSub}
             </Text>
             <Pressable
               onPress={() => setDenied(false)}
@@ -84,7 +86,7 @@ export const AgeGateScreen: React.FC<AgeGateScreenProps> = ({
               hitSlop={10}
             >
               <Text style={[styles.backLinkText, { color: theme.textDim }]}>
-                ← повернутись
+                {t.back}
               </Text>
             </Pressable>
           </>
@@ -93,14 +95,14 @@ export const AgeGateScreen: React.FC<AgeGateScreenProps> = ({
 
       <View style={styles.footerWrap}>
         <Text style={[styles.footer, { color: theme.textDim }]}>
-          Відгукнись
+          {t.appName}
         </Text>
         <Pressable
           onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})}
           hitSlop={8}
         >
           <Text style={[styles.privacyLink, { color: theme.textMuted }]}>
-            Політика конфіденційності
+            {t.privacy}
           </Text>
         </Pressable>
       </View>

@@ -2,6 +2,7 @@ import React from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../ThemeContext';
 import { AppSettings, useSettings } from '../SettingsContext';
+import { useI18n } from '../I18nContext';
 import { PRIVACY_POLICY_URL } from '../services/billing';
 import { soundEngine } from '../utils/sound';
 import { pulseVibration } from '../utils/vibration';
@@ -9,16 +10,19 @@ import { pulseVibration } from '../utils/vibration';
 interface SettingsScreenProps {
   adsDisabled: boolean;
   onOpenNoAds: () => void;
+  onOpenLanguage: () => void;
   onBack: () => void;
 }
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   adsDisabled,
   onOpenNoAds,
+  onOpenLanguage,
   onBack,
 }) => {
   const { theme, themeId, setThemeId } = useTheme();
   const { settings, toggleSetting } = useSettings();
+  const { locale, t } = useI18n();
 
   const renderCheckbox = (label: string, key: keyof AppSettings) => {
     const checked = settings[key];
@@ -118,6 +122,20 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           'Показувати вибір теми на головному екрані',
           'showThemeOnHome'
         )}
+        <Pressable
+          onPress={onOpenLanguage}
+          style={[
+            styles.row,
+            { backgroundColor: theme.bgCard, borderBottomColor: theme.border },
+          ]}
+        >
+          <Text style={[styles.rowLabel, { color: theme.text }]}>
+            {t.languageLabel}
+          </Text>
+          <Text style={{ color: theme.accent, fontSize: 13, fontWeight: '600' }}>
+            {locale.toUpperCase()} →
+          </Text>
+        </Pressable>
 
         <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
           Відкриття і закриття чату
