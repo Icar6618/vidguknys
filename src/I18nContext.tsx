@@ -297,7 +297,7 @@ const RU: Strings = {
 };
 
 const EN: Strings = {
-  appName: 'Vidguknys',
+  appName: 'Reach Out',
   chooseLanguage: 'Choose language',
   baseLanguages: 'Base languages',
   extraLanguages: 'Additional languages',
@@ -389,7 +389,7 @@ const EN: Strings = {
 };
 
 const DE: Strings = {
-  appName: 'Vidguknys',
+  appName: 'Melde dich',
   chooseLanguage: 'Sprache wählen',
   baseLanguages: 'Basissprachen',
   extraLanguages: 'Weitere Sprachen',
@@ -481,6 +481,7 @@ const DE: Strings = {
 
 const JA: Strings = {
   ...EN,
+  appName: '応えて',
   chooseLanguage: '言語を選択',
   baseLanguages: '基本言語',
   extraLanguages: '追加言語',
@@ -553,6 +554,7 @@ const JA: Strings = {
 
 const KO: Strings = {
   ...EN,
+  appName: '응답해줘',
   chooseLanguage: '언어 선택',
   baseLanguages: '기본 언어',
   extraLanguages: '추가 언어',
@@ -617,6 +619,7 @@ const KO: Strings = {
 
 const ZH: Strings = {
   ...EN,
+  appName: '回应我',
   chooseLanguage: '选择语言',
   baseLanguages: '基础语言',
   extraLanguages: '更多语言',
