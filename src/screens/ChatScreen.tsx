@@ -118,6 +118,8 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const [myMeetConfirmed, setMyMeetConfirmed] = useState(false);
   const [peerMeetConfirmed, setPeerMeetConfirmed] = useState(false);
   const [incomingMeetInvite, setIncomingMeetInvite] = useState(false);
+  const myMeetRef = useRef(false);
+  myMeetRef.current = myMeetConfirmed;
   const meetRequested = myMeetConfirmed && peerMeetConfirmed;
   const meetWaiting = myMeetConfirmed && !peerMeetConfirmed;
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
@@ -174,8 +176,17 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
       if (incoming.sender_id === myId) return;
       if (peerTypingTimerRef.current) clearTimeout(peerTypingTimerRef.current);
       setIsTyping(false);
-      if (incoming.text === '__MEET_INVITE__') {
-        setIncomingMeetInvite(true);
+      if (incoming.text === '__MEET_INVITE__' || incoming.text === '__MEET_OK__') {
+        if (myMeetRef.current) {
+          setPeerMeetConfirmed(true);
+          setIncomingMeetInvite(false);
+          sendRoomMessage(roomId, {
+            kind: 'text',
+            text: '__MEET_ACCEPT__',
+          }).catch(() => {});
+        } else {
+          setIncomingMeetInvite(true);
+        }
         notifyIncoming();
         return;
       }
