@@ -24,7 +24,7 @@ function getClient(): SupabaseClient | null {
   return client;
 }
 
-function generateUuid(): string {
+export function generateUuid(): string {
   if (
     typeof crypto !== 'undefined' &&
     typeof crypto.randomUUID === 'function'
@@ -356,4 +356,50 @@ export function subscribeOnlineCount(
   return () => {
     onlineListeners.delete(onCount);
   };
+}
+
+export interface QuickChatInvite {
+  roomId: string;
+  senderId: string;
+}
+
+const quickListeners = new Set<(invite: QuickChatInvite) => void>();
+let quickChannel: ReturnType<SupabaseClient['channel']> | null = null;
+
+function ensureQuickChannel() {
+  const sb = getClient();
+  if (!sb) return null;
+  if (!quickChannel) {
+    const myId = getOrCreateUserId();
+    quickChannel = sb
+      .channel('vidguknys_quick')
+      .on('broadcast', { event: 'quick_sos' }, (payload) => {
+        const data = payload.payload as QuickChatInvite | undefined;
+        if (data?.roomId && data.senderId && data.senderId !== myId) {
+          quickListeners.forEach((cb) => cb(data));
+        }
+      })
+      .subscribe();
+  }
+  return quickChannel;
+}
+
+export function subscribeQuickChatAlerts(
+  onInvite: (invite: QuickChatInvite) => void
+): () => void {
+  ensureQuickChannel();
+  quickListeners.add(onInvite);
+  return () => {
+    quickListeners.delete(onInvite);
+  };
+}
+
+export function broadcastQuickChat(roomId: string): void {
+  const ch = ensureQuickChannel();
+  if (!ch) return;
+  ch.send({
+    type: 'broadcast',
+    event: 'quick_sos',
+    payload: { roomId, senderId: getOrCreateUserId() },
+  });
 }

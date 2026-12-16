@@ -8,6 +8,7 @@ export interface AppSettings {
   notifyOnlyBackground: boolean;
   newMsgVibrate: boolean;
   newMsgSound: boolean;
+  quickChatAlerts: boolean;
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -18,6 +19,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   notifyOnlyBackground: false,
   newMsgVibrate: true,
   newMsgSound: false,
+  quickChatAlerts: true,
 };
 
 const STORAGE_KEY = 'vidguknys_settings';

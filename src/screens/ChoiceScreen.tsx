@@ -12,12 +12,14 @@ import { useTheme } from '../ThemeContext';
 interface ChoiceScreenProps {
   hasPartner: boolean;
   onSelectIntent: (intent: IntentOption) => void;
+  onQuickChat: () => void;
   onBack: () => void;
 }
 
 export const ChoiceScreen: React.FC<ChoiceScreenProps> = ({
   hasPartner,
   onSelectIntent,
+  onQuickChat,
   onBack,
 }) => {
   const { theme } = useTheme();
@@ -132,6 +134,17 @@ export const ChoiceScreen: React.FC<ChoiceScreenProps> = ({
           );
         })}
       </View>
+
+      <Pressable
+        onPress={onQuickChat}
+        style={({ pressed }) => [
+          styles.quickBtn,
+          { backgroundColor: theme.bgCard, borderColor: '#38D4FF' },
+          pressed && { opacity: 0.8 },
+        ]}
+      >
+        <Text style={styles.quickBtnText}>⚡ Швидкий чат — знайти будь-кого</Text>
+      </Pressable>
 
       <Text style={[styles.footnote, { color: theme.textDim }]}>
         Анонімно · Без профілів
@@ -321,6 +334,20 @@ const styles = StyleSheet.create({
   arrow: {
     color: COLORS.textDim,
     fontSize: 16,
+  },
+  quickBtn: {
+    width: '100%',
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    alignItems: 'center',
+  },
+  quickBtnText: {
+    color: '#38D4FF',
+    fontSize: 14,
+    fontWeight: '600',
+    letterSpacing: 0.3,
   },
   footnote: {
     color: COLORS.textDim,

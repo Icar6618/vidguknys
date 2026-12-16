@@ -1,10 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { CompanionProfile, IntentOption } from './src/theme';
+import { CompanionProfile, INTENTS, IntentOption } from './src/theme';
 import { ThemeProvider, useTheme } from './src/ThemeContext';
-import { SettingsProvider } from './src/SettingsContext';
-import { subscribeOnlineCount } from './src/services/realtime';
+import { SettingsProvider, useSettings } from './src/SettingsContext';
+import {
+  broadcastQuickChat,
+  generateUuid,
+  QuickChatInvite,
+  subscribeOnlineCount,
+  subscribeQuickChatAlerts,
+} from './src/services/realtime';
 import { soundEngine } from './src/utils/sound';
 import { pulseVibration } from './src/utils/vibration';
 import { AgeGateScreen } from './src/screens/AgeGateScreen';
@@ -30,7 +36,12 @@ type Screen =
 
 function AppContent() {
   const { theme } = useTheme();
+  const { settings } = useSettings();
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
   const [screen, setScreen] = useState<Screen>('age');
+  const screenRef = useRef<Screen>(screen);
+  screenRef.current = screen;
   const [setup, setSetup] = useState<UserSetup>({
     gender: null,
     seeking: null,
@@ -47,7 +58,40 @@ function AppContent() {
     return false;
   });
   const [peakBannerCount, setPeakBannerCount] = useState<number | null>(null);
+  const [quickInvite, setQuickInvite] = useState<QuickChatInvite | null>(null);
   const lastPeakNotifiedRef = useRef<number>(0);
+
+  useEffect(() => {
+    return subscribeQuickChatAlerts((invite) => {
+      if (!settingsRef.current.quickChatAlerts) return;
+      if (screenRef.current === 'chat') return;
+      setQuickInvite(invite);
+      pulseVibration(55);
+      soundEngine.playMessageSound();
+    });
+  }, []);
+
+  const openQuickChatRoom = (liveRoomId: string) => {
+    const friendsIntent = INTENTS.find((i) => i.id === 'friends') ?? INTENTS[0];
+    setSelectedIntent(friendsIntent);
+    setCompanion({
+      id: `quick-${liveRoomId}`,
+      name: 'Швидкий чат',
+      distance: 'швидкий чат',
+      mood: '',
+      openingMessage: '',
+      replies: [],
+    });
+    setRoomId(liveRoomId);
+    setQuickInvite(null);
+    setScreen('chat');
+  };
+
+  const handleStartQuickChat = () => {
+    const newRoomId = generateUuid();
+    broadcastQuickChat(newRoomId);
+    openQuickChatRoom(newRoomId);
+  };
 
   useEffect(() => {
     const HIGH_ACTIVITY_THRESHOLD = 2;
@@ -123,6 +167,29 @@ function AppContent() {
           },
         ]}
       >
+        {quickInvite && screen !== 'chat' && (
+          <View
+            style={[
+              styles.peakBanner,
+              { backgroundColor: theme.bgCard, borderColor: '#38D4FF' },
+            ]}
+          >
+            <Pressable
+              onPress={() => openQuickChatRoom(quickInvite.roomId)}
+              style={{ flex: 1 }}
+            >
+              <Text style={[styles.peakBannerText, { color: theme.text }]}>
+                ⚡ Хтось терміново шукає співрозмовника! Натисни для швидкого
+                чату
+              </Text>
+            </Pressable>
+            <Pressable onPress={() => setQuickInvite(null)} hitSlop={10}>
+              <Text style={[styles.peakBannerClose, { color: '#38D4FF' }]}>
+                ✕
+              </Text>
+            </Pressable>
+          </View>
+        )}
         {peakBannerCount !== null && (
           <Pressable
             onPress={() => {
@@ -177,6 +244,7 @@ function AppContent() {
           <ChoiceScreen
             hasPartner={setup.hasPartner === true}
             onSelectIntent={handleSelectIntent}
+            onQuickChat={handleStartQuickChat}
             onBack={() => setScreen('setup')}
           />
         )}

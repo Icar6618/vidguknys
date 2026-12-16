@@ -141,6 +141,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         {renderCheckbox('Вібрація', 'newMsgVibrate')}
         {renderCheckbox('Звук', 'newMsgSound')}
 
+        <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
+          Швидкий чат
+        </Text>
+        {renderCheckbox(
+          'Отримувати сповіщення про швидкий чат',
+          'quickChatAlerts'
+        )}
+
         <View style={{ height: 28 }} />
       </ScrollView>
     </View>
