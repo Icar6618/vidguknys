@@ -3,6 +3,7 @@ import { Platform, SafeAreaView, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { CompanionProfile, IntentOption } from './src/theme';
 import { ThemeProvider, useTheme } from './src/ThemeContext';
+import { SettingsProvider } from './src/SettingsContext';
 import { AgeGateScreen } from './src/screens/AgeGateScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { ProfileSetupScreen, UserSetup } from './src/screens/ProfileSetupScreen';
@@ -11,8 +12,18 @@ import { RadarScreen } from './src/screens/RadarScreen';
 import { ChatScreen } from './src/screens/ChatScreen';
 import { AdScreen } from './src/screens/AdScreen';
 import { NoAdsScreen } from './src/screens/NoAdsScreen';
+import { SettingsScreen } from './src/screens/SettingsScreen';
 
-type Screen = 'age' | 'home' | 'noAds' | 'setup' | 'choice' | 'radar' | 'chat' | 'ad';
+type Screen =
+  | 'age'
+  | 'home'
+  | 'noAds'
+  | 'settings'
+  | 'setup'
+  | 'choice'
+  | 'radar'
+  | 'chat'
+  | 'ad';
 
 function AppContent() {
   const { theme } = useTheme();
@@ -84,12 +95,20 @@ function AppContent() {
             adsDisabled={adsDisabled}
             onPressLonely={() => setScreen('setup')}
             onOpenNoAds={() => setScreen('noAds')}
+            onOpenSettings={() => setScreen('settings')}
           />
         )}
         {screen === 'noAds' && (
           <NoAdsScreen
             adsDisabled={adsDisabled}
             onSubscribe={handleSubscribeNoAds}
+            onBack={() => setScreen('home')}
+          />
+        )}
+        {screen === 'settings' && (
+          <SettingsScreen
+            adsDisabled={adsDisabled}
+            onOpenNoAds={() => setScreen('noAds')}
             onBack={() => setScreen('home')}
           />
         )}
@@ -133,7 +152,9 @@ function AppContent() {
 export default function App() {
   return (
     <ThemeProvider>
-      <AppContent />
+      <SettingsProvider>
+        <AppContent />
+      </SettingsProvider>
     </ThemeProvider>
   );
 }

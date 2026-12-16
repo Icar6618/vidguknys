@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { WHISPERS } from '../theme';
 import { useTheme } from '../ThemeContext';
+import { useSettings } from '../SettingsContext';
 import { soundEngine } from '../utils/sound';
 import { cancelVibration, pulseVibration } from '../utils/vibration';
 
@@ -16,6 +17,7 @@ interface HomeScreenProps {
   adsDisabled?: boolean;
   onPressLonely: () => void;
   onOpenNoAds: () => void;
+  onOpenSettings: () => void;
 }
 
 const BUTTON_SIZE = 216;
@@ -38,8 +40,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   adsDisabled,
   onPressLonely,
   onOpenNoAds,
+  onOpenSettings,
 }) => {
-  const { theme } = useTheme();
+  const { theme, themeId, toggleTheme } = useTheme();
+  const { settings } = useSettings();
   const pulse1 = useRef(new Animated.Value(0)).current;
   const pulse2 = useRef(new Animated.Value(0)).current;
   const pressScale = useRef(new Animated.Value(1)).current;
@@ -338,22 +342,53 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         ]}
       />
 
-      <Pressable
-        onPress={onOpenNoAds}
-        style={({ pressed }) => [
-          styles.noAdsBtn,
-          pressed && { opacity: 0.75 },
-        ]}
-        hitSlop={10}
-      >
-        <View style={styles.adsBadge}>
-          <Text style={styles.adsBadgeText}>ADS</Text>
-          <View style={styles.adsSlash} />
+      <View style={styles.topRow}>
+        <Pressable
+          onPress={onOpenNoAds}
+          style={({ pressed }) => [
+            styles.noAdsBtn,
+            pressed && { opacity: 0.75 },
+          ]}
+          hitSlop={10}
+        >
+          <View style={styles.adsBadge}>
+            <Text style={styles.adsBadgeText}>ADS</Text>
+            <View style={styles.adsSlash} />
+          </View>
+          <Text style={styles.noAdsText}>
+            {adsDisabled ? 'Реклама вимкнена' : 'Вимкнути рекламу'}
+          </Text>
+        </Pressable>
+
+        <View style={styles.topIcons}>
+          {settings.showThemeOnHome && (
+            <Pressable
+              onPress={toggleTheme}
+              style={[
+                styles.circleBtn,
+                { backgroundColor: theme.bgCard, borderColor: theme.border },
+              ]}
+              hitSlop={8}
+              accessibilityLabel="Перемкнути тему"
+            >
+              <Text style={[styles.circleBtnIcon, { color: theme.text }]}>
+                {themeId === 'dark' ? '☾' : '☀'}
+              </Text>
+            </Pressable>
+          )}
+          <Pressable
+            onPress={onOpenSettings}
+            style={[
+              styles.circleBtn,
+              { backgroundColor: theme.bgCard, borderColor: theme.border },
+            ]}
+            hitSlop={8}
+            accessibilityLabel="Налаштування"
+          >
+            <Text style={[styles.circleBtnIcon, { color: theme.text }]}>⚙</Text>
+          </Pressable>
         </View>
-        <Text style={styles.noAdsText}>
-          {adsDisabled ? 'Реклама вимкнена' : 'Вимкнути рекламу'}
-        </Text>
-      </Pressable>
+      </View>
 
       <View style={styles.center}>
         {!isHolding && !isCompleting && (
@@ -541,9 +576,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingHorizontal: 14,
+    paddingHorizontal: 6,
     paddingVertical: 8,
     borderRadius: 999,
+  },
+  topRow: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  topIcons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  circleBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  circleBtnIcon: {
+    fontSize: 17,
   },
   adsBadge: {
     width: 28,
