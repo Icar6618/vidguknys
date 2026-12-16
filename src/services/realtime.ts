@@ -93,6 +93,9 @@ export function startSignalMatch(
   };
 
   const run = async () => {
+    // Lazily clean up stale signals (>1h) and old messages (>24h)
+    sb.rpc('cleanup_old_vidguknys_data').then(() => {});
+
     const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
 
     const { data: candidates } = await sb

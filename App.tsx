@@ -13,6 +13,7 @@ import {
 import { soundEngine } from './src/utils/sound';
 import { pulseVibration } from './src/utils/vibration';
 import { initAdMob, showNativeInterstitialAd } from './src/services/admob';
+import { initPushNotifications } from './src/services/push';
 import { AgeGateScreen } from './src/screens/AgeGateScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { ProfileSetupScreen, UserSetup } from './src/screens/ProfileSetupScreen';
@@ -63,6 +64,7 @@ function AppContent() {
 
   useEffect(() => {
     initAdMob();
+    initPushNotifications();
   }, []);
 
   useEffect(() => {
