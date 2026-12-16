@@ -39,3 +39,16 @@ create policy "Allow anonymous signals" on public.signals
 
 create policy "Allow anonymous messages" on public.messages
   for all using (true) with check (true);
+
+create table if not exists public.reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter_id text not null,
+  room_id uuid,
+  reason text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.reports enable row level security;
+
+create policy "Allow anonymous reports" on public.reports
+  for insert with check (true);

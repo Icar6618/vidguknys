@@ -1,6 +1,7 @@
 import React, { ComponentRef, useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -104,6 +105,8 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
     lng: number;
   } | null>(null);
   const [routeModalOpen, setRouteModalOpen] = useState(false);
+  const [safetyModalOpen, setSafetyModalOpen] = useState(false);
+  const [reportReason, setReportReason] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [recElapsed, setRecElapsed] = useState(0);
   const [cancelArmed, setCancelArmed] = useState(false);
@@ -197,6 +200,30 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
         },
       ]);
     }, delay);
+  };
+
+  const openInGoogleMaps = () => {
+    if (!mySentLoc || !peerSentLoc) return;
+    const url = `https://www.google.com/maps/dir/?api=1&origin=${mySentLoc.lat},${mySentLoc.lng}&destination=${peerSentLoc.lat},${peerSentLoc.lng}&travelmode=walking`;
+    Linking.openURL(url).catch(() => {});
+  };
+
+  const handleReportOrBlock = (action: 'report' | 'block') => {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        const key = 'vidguknys_blocked';
+        const prev = JSON.parse(window.localStorage.getItem(key) || '[]');
+        if (!prev.includes(companion.id)) {
+          prev.push(companion.id);
+          window.localStorage.setItem(key, JSON.stringify(prev));
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+    setSafetyModalOpen(false);
+    setReportReason(null);
+    onEndChat();
   };
 
   const togglePermission = (key: keyof PermissionsState) => {
@@ -458,6 +485,16 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
           >
             <Text style={[styles.endBtnText, { color: theme.textMuted }]}>
               Завершити
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => setSafetyModalOpen(true)}
+            style={[styles.moreBtn, { borderColor: theme.border }]}
+            hitSlop={8}
+            accessibilityLabel="Поскаржитись або заблокувати"
+          >
+            <Text style={[styles.moreBtnText, { color: theme.textMuted }]}>
+              ⋯
             </Text>
           </Pressable>
         </View>
@@ -837,6 +874,118 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
                 </View>
               );
             })()}
+
+            <View style={styles.mapsBtnWrap}>
+              <Pressable
+                onPress={openInGoogleMaps}
+                style={({ pressed }) => [
+                  styles.mapsBtn,
+                  { backgroundColor: theme.primaryBtnBg },
+                  pressed && { opacity: 0.85 },
+                ]}
+              >
+                <Text
+                  style={[styles.mapsBtnText, { color: theme.primaryBtnText }]}
+                >
+                  Відкрити в Google Maps ↗
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {safetyModalOpen && (
+        <View style={[styles.modalOverlay, { backgroundColor: theme.bg }]}>
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: theme.bgCard,
+                borderColor: theme.borderStrong,
+              },
+            ]}
+          >
+            <Text style={[styles.modalTitle, { color: theme.text }]}>
+              Безпека
+            </Text>
+            <Text style={[styles.modalSubtitle, { color: theme.textMuted }]}>
+              Оберіть причину скарги або заблокуйте співрозмовника — розмова
+              одразу завершиться.
+            </Text>
+
+            <View style={styles.permList}>
+              {[
+                'Спам або реклама',
+                'Образи чи агресія',
+                'Неприйнятний контент',
+                'Підозра на фейк',
+              ].map((reason) => {
+                const selected = reportReason === reason;
+                return (
+                  <Pressable
+                    key={reason}
+                    onPress={() => setReportReason(reason)}
+                    style={[
+                      styles.permRow,
+                      {
+                        backgroundColor: theme.bgElevated,
+                        borderColor: selected ? '#E5534B' : theme.border,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.permLabel, { color: theme.text }]}>
+                      {reason}
+                    </Text>
+                    <View
+                      style={[
+                        styles.permCheck,
+                        { borderColor: theme.borderStrong },
+                        selected && {
+                          backgroundColor: '#E5534B',
+                          borderColor: '#E5534B',
+                        },
+                      ]}
+                    >
+                      {selected && <Text style={styles.permCheckMark}>✓</Text>}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Pressable
+              disabled={!reportReason}
+              onPress={() => handleReportOrBlock('report')}
+              style={[
+                styles.confirmBtn,
+                { backgroundColor: '#E5534B' },
+                !reportReason && { opacity: 0.4 },
+              ]}
+            >
+              <Text style={[styles.confirmBtnText, { color: '#FFFFFF' }]}>
+                Поскаржитись і завершити
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => handleReportOrBlock('block')}
+              style={[styles.blockBtn, { borderColor: '#E5534B' }]}
+            >
+              <Text style={styles.blockBtnText}>Заблокувати співрозмовника</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                setSafetyModalOpen(false);
+                setReportReason(null);
+              }}
+              style={styles.cancelModalBtn}
+            >
+              <Text style={[styles.cancelModalText, { color: theme.textMuted }]}>
+                Скасувати
+              </Text>
+            </Pressable>
           </View>
         </View>
       )}
@@ -995,6 +1144,43 @@ const styles = StyleSheet.create({
   endBtnText: {
     color: COLORS.textMuted,
     fontSize: 12,
+  },
+  moreBtn: {
+    width: 30,
+    height: 28,
+    borderRadius: 999,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  moreBtnText: {
+    fontSize: 15,
+    lineHeight: 16,
+  },
+  mapsBtnWrap: {
+    paddingHorizontal: 18,
+    paddingBottom: 16,
+  },
+  mapsBtn: {
+    width: '100%',
+    paddingVertical: 13,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  mapsBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  blockBtn: {
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  blockBtnText: {
+    color: '#E5534B',
+    fontSize: 13,
+    fontWeight: '500',
   },
   messages: {
     flex: 1,
