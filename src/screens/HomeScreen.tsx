@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -507,6 +508,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <Pressable
               onPressIn={handlePressIn}
               onPressOut={handlePressOut}
+              pressRetentionOffset={{ top: 90, bottom: 90, left: 90, right: 90 }}
+              {...(Platform.OS === 'web'
+                ? {
+                    onContextMenu: (e: { preventDefault: () => void }) =>
+                      e.preventDefault(),
+                  }
+                : {})}
               style={[
                 styles.mainButton,
                 {
@@ -752,6 +760,14 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 24,
     elevation: 10,
+    ...(Platform.OS === 'web'
+      ? ({
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+          WebkitTouchCallout: 'none',
+          touchAction: 'none',
+        } as object)
+      : {}),
   },
   mainButtonHolding: {
     borderColor: '#38D4FF',
@@ -781,11 +797,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     letterSpacing: 1.4,
     lineHeight: 30,
+    userSelect: 'none',
   },
   holdHint: {
     fontSize: 11,
     letterSpacing: 1.2,
     textTransform: 'lowercase',
+    userSelect: 'none',
   },
   holdHintActive: {
     color: '#7CE4FF',
