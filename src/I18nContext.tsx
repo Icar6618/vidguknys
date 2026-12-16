@@ -96,6 +96,18 @@ export interface Strings {
   sound: string;
   notifyBgOnly: string;
   quickAlerts: string;
+  // Home whispers & NoAds
+  whispers: string[];
+  noAdsTitle: string;
+  noAdsSub: string;
+  planWeek: string;
+  planMonth: string;
+  planYear: string;
+  perWeek: string;
+  perMonth: string;
+  perYear: string;
+  autoRenewNote: string;
+  continuePay: string;
 }
 
 const UK: Strings = {
@@ -171,6 +183,24 @@ const UK: Strings = {
   sound: 'Звук',
   notifyBgOnly: 'Сповіщати лише у фоновому режимі',
   quickAlerts: 'Отримувати сповіщення про швидкий чат',
+  whispers: [
+    'Ти не один у цій тиші.',
+    'Іноді достатньо одного тихого сигналу.',
+    'Хтось поруч відчуває те саме прямо зараз.',
+    'Натисни, коли захочеш бути почутим.',
+  ],
+  noAdsTitle: 'Вимкнення реклами',
+  noAdsSub:
+    'Оформлюючи підписку, ви підтримуєте проєкт і отримуєте вимкнення реклами в застосунку',
+  planWeek: 'Тижнева підписка',
+  planMonth: 'Місячна підписка',
+  planYear: 'Річна підписка',
+  perWeek: '/ тиждень',
+  perMonth: '/ місяць',
+  perYear: '/ рік',
+  autoRenewNote:
+    'Підписка продовжується автоматично,\nви можете скасувати її в будь-який час.',
+  continuePay: 'Продовжити',
 };
 
 const RU: Strings = {
@@ -246,6 +276,24 @@ const RU: Strings = {
   sound: 'Звук',
   notifyBgOnly: 'Уведомлять только в фоновом режиме',
   quickAlerts: 'Получать уведомления о быстром чате',
+  whispers: [
+    'Ты не один в этой тишине.',
+    'Иногда достаточно одного тихого сигнала.',
+    'Кто-то рядом чувствует то же самое прямо сейчас.',
+    'Нажми, когда захочешь быть услышанным.',
+  ],
+  noAdsTitle: 'Отключение рекламы',
+  noAdsSub:
+    'Оформляя подписку, вы поддерживаете проект и отключаете рекламу в приложении',
+  planWeek: 'Недельная подписка',
+  planMonth: 'Месячная подписка',
+  planYear: 'Годовая подписка',
+  perWeek: '/ неделя',
+  perMonth: '/ месяц',
+  perYear: '/ год',
+  autoRenewNote:
+    'Подписка продлевается автоматически,\nвы можете отменить её в любой момент.',
+  continuePay: 'Продолжить',
 };
 
 const EN: Strings = {
@@ -321,6 +369,23 @@ const EN: Strings = {
   sound: 'Sound',
   notifyBgOnly: 'Notify only in background',
   quickAlerts: 'Receive quick-chat alerts',
+  whispers: [
+    'You are not alone in this silence.',
+    'Sometimes one quiet signal is enough.',
+    'Someone nearby feels the exact same way right now.',
+    'Hold when you want to be heard.',
+  ],
+  noAdsTitle: 'Remove Ads',
+  noAdsSub:
+    'By subscribing, you support the project and remove all ads in the app',
+  planWeek: 'Weekly plan',
+  planMonth: 'Monthly plan',
+  planYear: 'Yearly plan',
+  perWeek: '/ week',
+  perMonth: '/ month',
+  perYear: '/ year',
+  autoRenewNote: 'Auto-renews at the end of each period.\nCancel anytime.',
+  continuePay: 'Continue',
 };
 
 const TRANSLATIONS: Record<Locale, Strings> = {

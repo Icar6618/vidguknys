@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../ThemeContext';
+import { useI18n } from '../I18nContext';
 
 type PlanId = 'week' | 'month' | 'year';
 
@@ -22,7 +23,14 @@ export const NoAdsScreen: React.FC<NoAdsScreenProps> = ({
   onBack,
 }) => {
   const { theme } = useTheme();
+  const { t } = useI18n();
   const [selected, setSelected] = useState<PlanId>('month');
+
+  const localizedPlans = [
+    { id: 'week' as PlanId, title: t.planWeek, price: '22,99 грн', period: t.perWeek },
+    { id: 'month' as PlanId, title: t.planMonth, price: '89,99 грн', period: t.perMonth },
+    { id: 'year' as PlanId, title: t.planYear, price: '389,99 грн', period: t.perYear },
+  ];
 
   return (
     <View style={[styles.container, { backgroundColor: theme.bg }]}>
@@ -30,7 +38,7 @@ export const NoAdsScreen: React.FC<NoAdsScreenProps> = ({
         <Pressable onPress={onBack} hitSlop={12} style={styles.backBtn}>
           <Text style={[styles.backText, { color: theme.text }]}>←</Text>
         </Pressable>
-        <Text style={[styles.topTitle, { color: theme.text }]}>Відгукнись</Text>
+        <Text style={[styles.topTitle, { color: theme.text }]}>{t.appName}</Text>
         <View style={styles.backBtn} />
       </View>
 
@@ -47,11 +55,10 @@ export const NoAdsScreen: React.FC<NoAdsScreenProps> = ({
         </View>
 
         <Text style={[styles.title, { color: theme.text }]}>
-          Вимкнення реклами
+          {t.noAdsTitle}
         </Text>
         <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-          Оформлюючи підписку, ви підтримуєте проєкт і отримуєте вимкнення
-          реклами в застосунку
+          {t.noAdsSub}
         </Text>
 
         {adsDisabled ? (
@@ -69,7 +76,7 @@ export const NoAdsScreen: React.FC<NoAdsScreenProps> = ({
         ) : (
           <>
             <View style={styles.plans}>
-              {PLANS.map((plan) => {
+              {localizedPlans.map((plan) => {
                 const isSelected = selected === plan.id;
                 return (
                   <Pressable
@@ -118,8 +125,7 @@ export const NoAdsScreen: React.FC<NoAdsScreenProps> = ({
             </View>
 
             <Text style={[styles.autoNote, { color: theme.textMuted }]}>
-              Підписка продовжується автоматично,{'\n'}ви можете скасувати її в
-              будь-який час.
+              {t.autoRenewNote}
             </Text>
 
             <Pressable
@@ -133,7 +139,7 @@ export const NoAdsScreen: React.FC<NoAdsScreenProps> = ({
               <Text
                 style={[styles.continueText, { color: theme.primaryBtnText }]}
               >
-                Продовжити
+                {t.continuePay}
               </Text>
             </Pressable>
           </>

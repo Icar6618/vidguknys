@@ -601,7 +601,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       <View style={styles.footer}>
         <Text style={[styles.whisperText, { color: theme.textDim }]}>
-          {isHolding ? t.accumulating : WHISPERS[whisperIndex]}
+          {isHolding
+            ? t.accumulating
+            : t.whispers[whisperIndex % t.whispers.length]}
         </Text>
       </View>
     </View>
