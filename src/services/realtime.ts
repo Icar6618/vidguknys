@@ -277,3 +277,37 @@ export async function sendRoomMessage(
     duration: msg.duration ?? null,
   });
 }
+
+export function createTypingChannel(
+  roomId: string,
+  onPeerTyping: () => void
+): { sendTyping: () => void; unsubscribe: () => void } {
+  const sb = getClient();
+  if (!sb) {
+    return { sendTyping: () => {}, unsubscribe: () => {} };
+  }
+
+  const myId = getOrCreateUserId();
+  const channel = sb
+    .channel(`typing_${roomId}`)
+    .on('broadcast', { event: 'typing' }, (payload) => {
+      const sender = (payload.payload as { sender_id?: string })?.sender_id;
+      if (sender && sender !== myId) {
+        onPeerTyping();
+      }
+    })
+    .subscribe();
+
+  return {
+    sendTyping: () => {
+      channel.send({
+        type: 'broadcast',
+        event: 'typing',
+        payload: { sender_id: myId },
+      });
+    },
+    unsubscribe: () => {
+      sb.removeChannel(channel);
+    },
+  };
+}

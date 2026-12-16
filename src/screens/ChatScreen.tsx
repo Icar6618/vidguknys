@@ -15,6 +15,7 @@ import { useTheme } from '../ThemeContext';
 import { useSettings } from '../SettingsContext';
 import { getWalkInfo, MapPreview } from '../components/MapPreview';
 import {
+  createTypingChannel,
   getOrCreateUserId,
   sendRoomMessage,
   subscribeRoomMessages,
@@ -149,6 +150,9 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   });
   const replyIndexRef = useRef(0);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const typingSenderRef = useRef<(() => void) | null>(null);
+  const lastTypingSentRef = useRef(0);
+  const peerTypingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     scrollRef.current?.scrollToEnd({ animated: true });
@@ -157,8 +161,18 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   useEffect(() => {
     if (!roomId) return;
     const myId = getOrCreateUserId();
-    return subscribeRoomMessages(roomId, (incoming) => {
+
+    const typing = createTypingChannel(roomId, () => {
+      setIsTyping(true);
+      if (peerTypingTimerRef.current) clearTimeout(peerTypingTimerRef.current);
+      peerTypingTimerRef.current = setTimeout(() => setIsTyping(false), 2500);
+    });
+    typingSenderRef.current = typing.sendTyping;
+
+    const unsubMsgs = subscribeRoomMessages(roomId, (incoming) => {
       if (incoming.sender_id === myId) return;
+      if (peerTypingTimerRef.current) clearTimeout(peerTypingTimerRef.current);
+      setIsTyping(false);
       if (incoming.text === '__MEET_OK__') {
         setPeerMeetConfirmed(true);
         return;
@@ -185,6 +199,13 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
       ]);
       notifyIncoming();
     });
+
+    return () => {
+      unsubMsgs();
+      typing.unsubscribe();
+      typingSenderRef.current = null;
+      if (peerTypingTimerRef.current) clearTimeout(peerTypingTimerRef.current);
+    };
   }, [roomId]);
 
   const sendMessage = (textToSend?: string, extra?: Partial<Message>) => {
@@ -747,7 +768,16 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
 
             <TextInput
               value={input}
-              onChangeText={setInput}
+              onChangeText={(text) => {
+                setInput(text);
+                if (roomId && text.trim()) {
+                  const now = Date.now();
+                  if (now - lastTypingSentRef.current > 1200) {
+                    lastTypingSentRef.current = now;
+                    typingSenderRef.current?.();
+                  }
+                }
+              }}
               placeholder="Повідомлення…"
               placeholderTextColor={theme.textDim}
               style={[
