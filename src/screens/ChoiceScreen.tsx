@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { COLORS, INTENTS, IntentOption } from '../theme';
 import { useTheme } from '../ThemeContext';
+import { useI18n } from '../I18nContext';
 
 interface ChoiceScreenProps {
   hasPartner: boolean;
@@ -23,6 +24,7 @@ export const ChoiceScreen: React.FC<ChoiceScreenProps> = ({
   onBack,
 }) => {
   const { theme } = useTheme();
+  const { t } = useI18n();
   const [partnerWarningVisible, setPartnerWarningVisible] = useState(false);
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(18)).current;
@@ -52,15 +54,15 @@ export const ChoiceScreen: React.FC<ChoiceScreenProps> = ({
       <View style={styles.header}>
         <Pressable onPress={onBack} style={styles.backButton} hitSlop={12}>
           <Text style={[styles.backText, { color: theme.textMuted }]}>
-            ← назад
+            {t.back}
           </Text>
         </Pressable>
 
         <Text style={[styles.title, { color: theme.text }]}>
-          Чого тобі зараз{'\n'}не вистачає?
+          {t.choiceTitle}
         </Text>
         <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-          Обери один напрям — ми надішлемо тихий сигнал тим, хто поруч.
+          {t.choiceSubtitle}
         </Text>
       </View>
 
@@ -114,7 +116,11 @@ export const ChoiceScreen: React.FC<ChoiceScreenProps> = ({
                     { color: isUnavailable ? theme.textMuted : theme.text },
                   ]}
                 >
-                  {intent.title}
+                  {intent.id === 'romance'
+                    ? t.romanceTitle
+                    : intent.id === 'friends'
+                    ? t.friendsTitle
+                    : t.eventTitle}
                 </Text>
                 <Text
                   style={[
@@ -123,8 +129,12 @@ export const ChoiceScreen: React.FC<ChoiceScreenProps> = ({
                   ]}
                 >
                   {isUnavailable
-                    ? 'Недоступно, якщо у тебе вже є друга половинка'
-                    : intent.subtitle}
+                    ? t.romanceBlocked
+                    : intent.id === 'romance'
+                    ? t.romanceSub
+                    : intent.id === 'friends'
+                    ? t.friendsSub
+                    : t.eventSub}
                 </Text>
               </View>
               <Text style={[styles.arrow, { color: theme.textDim }]}>
@@ -145,12 +155,12 @@ export const ChoiceScreen: React.FC<ChoiceScreenProps> = ({
         ]}
       >
         <Text style={[styles.quickBtnText, { color: theme.accent }]}>
-          ⚡ Швидкий чат — знайти будь-кого
+          {t.quickChatBtn}
         </Text>
       </Pressable>
 
       <Text style={[styles.footnote, { color: theme.textDim }]}>
-        Анонімно · Без профілів
+        {t.choiceFootnote}
       </Text>
 
       {partnerWarningVisible && (

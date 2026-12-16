@@ -93,35 +93,29 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           <Text style={[styles.backText, { color: theme.text }]}>←</Text>
         </Pressable>
         <Text style={[styles.topTitle, { color: theme.text }]}>
-          Налаштування
+          {t.settingsTitle}
         </Text>
         <View style={styles.backBtn} />
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false}>
         <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
-          Нове повідомлення в чаті
+          {t.secNewMsg}
         </Text>
-        {renderCheckbox(
-          'Сповіщати лише у фоновому режимі',
-          'notifyOnlyBackground'
-        )}
-        {renderCheckbox('Вібрація', 'newMsgVibrate')}
-        {renderCheckbox('Звук', 'newMsgSound')}
+        {renderCheckbox(t.notifyBgOnly, 'notifyOnlyBackground')}
+        {renderCheckbox(t.vibrate, 'newMsgVibrate')}
+        {renderCheckbox(t.sound, 'newMsgSound')}
 
         <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
-          Оформлення
+          {t.secAppearance}
         </Text>
-        {renderRadio('Світла тема', themeId === 'light', () =>
+        {renderRadio(t.lightTheme, themeId === 'light', () =>
           setThemeId('light')
         )}
-        {renderRadio('Темна тема', themeId === 'dark', () =>
+        {renderRadio(t.darkTheme, themeId === 'dark', () =>
           setThemeId('dark')
         )}
-        {renderCheckbox(
-          'Показувати вибір теми на головному екрані',
-          'showThemeOnHome'
-        )}
+        {renderCheckbox(t.showThemeHome, 'showThemeOnHome')}
         <Pressable
           onPress={onOpenLanguage}
           style={[
@@ -138,21 +132,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </Pressable>
 
         <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
-          Відкриття і закриття чату
+          {t.secChatOpen}
         </Text>
-        {renderCheckbox('Вібрація', 'chatOpenVibrate')}
-        {renderCheckbox('Звук', 'chatOpenSound')}
+        {renderCheckbox(t.vibrate, 'chatOpenVibrate')}
+        {renderCheckbox(t.sound, 'chatOpenSound')}
 
         <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
-          Швидкий чат
+          {t.secQuickChat}
         </Text>
-        {renderCheckbox(
-          'Отримувати сповіщення про швидкий чат',
-          'quickChatAlerts'
-        )}
+        {renderCheckbox(t.quickAlerts, 'quickChatAlerts')}
 
         <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
-          Платний функціонал
+          {t.secPaid}
         </Text>
         <Pressable
           onPress={onOpenNoAds}
@@ -162,12 +153,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           ]}
         >
           <Text style={styles.noAdsLabel}>
-            {adsDisabled ? 'Реклама вимкнена ✓' : 'Вимкнути рекламу'}
+            {adsDisabled ? `${t.adsDisabled} ✓` : t.noAds}
           </Text>
         </Pressable>
 
         <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
-          Інформація
+          {t.secInfo}
         </Text>
         <Pressable
           onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})}
@@ -177,7 +168,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           ]}
         >
           <Text style={[styles.rowLabel, { color: theme.text }]}>
-            Політика конфіденційності
+            {t.privacy}
           </Text>
           <Text style={{ color: theme.textMuted, fontSize: 14 }}>↗</Text>
         </Pressable>

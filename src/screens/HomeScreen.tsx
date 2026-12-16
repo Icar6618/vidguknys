@@ -11,6 +11,7 @@ import {
 import { WHISPERS } from '../theme';
 import { useTheme } from '../ThemeContext';
 import { useSettings } from '../SettingsContext';
+import { useI18n } from '../I18nContext';
 import { soundEngine } from '../utils/sound';
 import { cancelVibration, pulseVibration } from '../utils/vibration';
 
@@ -45,6 +46,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 }) => {
   const { theme, themeId, toggleTheme } = useTheme();
   const { settings } = useSettings();
+  const { t } = useI18n();
   const pulse1 = useRef(new Animated.Value(0)).current;
   const pulse2 = useRef(new Animated.Value(0)).current;
   const pressScale = useRef(new Animated.Value(1)).current;
@@ -400,7 +402,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <View style={styles.adsSlash} />
           </View>
           <Text style={styles.noAdsText}>
-            {adsDisabled ? 'Реклама вимкнена' : 'Вимкнути рекламу'}
+            {adsDisabled ? t.adsDisabled : t.noAds}
           </Text>
         </Pressable>
 
@@ -576,7 +578,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               />
               <View style={[styles.innerRing, { borderColor: theme.border }]}>
                 <Text style={[styles.buttonText, { color: theme.text }]}>
-                  Відгукнись
+                  {t.appName}
                 </Text>
                 <Text
                   style={[
@@ -586,10 +588,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   ]}
                 >
                   {isCompleting
-                    ? 'сигнал надіслано'
+                    ? t.signalSent
                     : isHolding
                     ? `${percent}%`
-                    : 'натисни і тримай'}
+                    : t.holdHint}
                 </Text>
               </View>
             </Pressable>
@@ -599,9 +601,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       <View style={styles.footer}>
         <Text style={[styles.whisperText, { color: theme.textDim }]}>
-          {isHolding
-            ? 'Накопичуємо тихий сигнал…'
-            : WHISPERS[whisperIndex]}
+          {isHolding ? t.accumulating : WHISPERS[whisperIndex]}
         </Text>
       </View>
     </View>

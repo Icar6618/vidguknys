@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { COLORS, COMPANIONS, CompanionProfile, IntentOption } from '../theme';
 import { useTheme } from '../ThemeContext';
+import { useI18n } from '../I18nContext';
 import { UserSetup } from './ProfileSetupScreen';
 import {
   broadcastQuickChat,
@@ -36,6 +37,7 @@ export const RadarScreen: React.FC<RadarScreenProps> = ({
   onCancel,
 }) => {
   const { theme } = useTheme();
+  const { t } = useI18n();
   const wave1 = useRef(new Animated.Value(0)).current;
   const wave2 = useRef(new Animated.Value(0)).current;
   const wave3 = useRef(new Animated.Value(0)).current;
@@ -214,12 +216,10 @@ export const RadarScreen: React.FC<RadarScreenProps> = ({
               />
             </View>
             <Text style={[styles.statusTitle, { color: theme.text }]}>
-              {phase === 'sending'
-                ? 'Надсилаємо тихий сигнал…'
-                : 'Слухаємо, хто поруч…'}
+              {phase === 'sending' ? t.sendingSignal : t.listeningNearby}
             </Text>
             <Text style={[styles.statusSub, { color: theme.textMuted }]}>
-              Шукаємо людину з таким самим вибором у радіусі 5 км
+              {t.radarSub}
             </Text>
           </>
         ) : (
@@ -234,11 +234,10 @@ export const RadarScreen: React.FC<RadarScreenProps> = ({
               18:00
             </Text>
             <Text style={[styles.quietTitle, { color: theme.text }]}>
-              Зараз поруч нікого немає
+              {t.nobodyNearby}
             </Text>
             <Text style={[styles.quietDesc, { color: theme.textMuted }]}>
-              Краще зайти у застосунок о 18:00 після роботи — тоді більше людей
-              онлайн одночасно, і знайти співрозмовника поруч набагато швидше.
+              {t.peakDesc}
             </Text>
 
             <View style={styles.quietActions}>
@@ -255,7 +254,7 @@ export const RadarScreen: React.FC<RadarScreenProps> = ({
                     { color: theme.primaryBtnText },
                   ]}
                 >
-                  Продовжити пошук
+                  {t.keepSearching}
                 </Text>
               </Pressable>
 
@@ -274,9 +273,7 @@ export const RadarScreen: React.FC<RadarScreenProps> = ({
                     { color: notifyPeak ? '#4CAF6A' : theme.text },
                   ]}
                 >
-                  {notifyPeak
-                    ? '✓ Повідомимо про велику активність'
-                    : '🔔 Повідомити про велику активність'}
+                  {notifyPeak ? t.notifyPeakOn : t.notifyPeakBtn}
                 </Text>
               </Pressable>
             </View>
@@ -286,7 +283,7 @@ export const RadarScreen: React.FC<RadarScreenProps> = ({
 
       <Pressable onPress={onCancel} style={styles.cancelBtn} hitSlop={12}>
         <Text style={[styles.cancelText, { color: theme.textDim }]}>
-          Скасувати сигнал
+          {t.cancelSignal}
         </Text>
       </Pressable>
     </View>

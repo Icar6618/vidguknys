@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { UserGender } from '../theme';
 import { useTheme } from '../ThemeContext';
+import { useI18n } from '../I18nContext';
 import { subscribeOnlineCount } from '../services/realtime';
 
 export type SeekingGender = 'girl' | 'boy' | 'any';
@@ -34,6 +35,7 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
   onBack,
 }) => {
   const { theme, themeId, toggleTheme } = useTheme();
+  const { t } = useI18n();
   const [onlineCount, setOnlineCount] = useState<number>(1);
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(16)).current;
@@ -74,7 +76,7 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
         <View style={styles.topRow}>
           <Pressable onPress={onBack} style={styles.backButton} hitSlop={12}>
             <Text style={[styles.backText, { color: theme.textMuted }]}>
-              ← назад у тишу
+              {t.backToSilence}
             </Text>
           </Pressable>
 
@@ -94,7 +96,7 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
         </View>
 
         <Text style={[styles.title, { color: theme.text }]}>
-          Кілька слів{'\n'}перед початком
+          {t.setupTitle}
         </Text>
 
         <View
@@ -105,7 +107,7 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
         >
           <View style={styles.onlineDot} />
           <Text style={[styles.onlineText, { color: theme.textMuted }]}>
-            Зараз у застосунку: {onlineCount}
+            {t.onlineNow} {onlineCount}
           </Text>
         </View>
       </View>
@@ -114,7 +116,7 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
 
         {/* 1. Я */}
         <View style={styles.block}>
-          <Text style={[styles.label, { color: theme.textMuted }]}>Я</Text>
+          <Text style={[styles.label, { color: theme.textMuted }]}>{t.labelMe}</Text>
           <View style={styles.row}>
             <Pressable
               onPress={() => onChange({ ...setup, gender: 'girl' })}
@@ -139,7 +141,7 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
                   setup.gender === 'girl' && styles.optionTextActive,
                 ]}
               >
-                Дівчина
+                {t.girl}
               </Text>
             </Pressable>
             <Pressable
@@ -165,7 +167,7 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
                   setup.gender === 'boy' && styles.optionTextActive,
                 ]}
               >
-                Хлопець
+                {t.boy}
               </Text>
             </Pressable>
           </View>
@@ -173,13 +175,13 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
 
         {/* 2. Шукаю */}
         <View style={styles.block}>
-          <Text style={[styles.label, { color: theme.textMuted }]}>Шукаю</Text>
+          <Text style={[styles.label, { color: theme.textMuted }]}>{t.labelSeeking}</Text>
           <View style={styles.row}>
             {(
               [
-                ['girl', 'Дівчину'],
-                ['boy', 'Хлопця'],
-                ['any', 'Байдуже'],
+                ['girl', t.seekingGirl],
+                ['boy', t.seekingBoy],
+                ['any', t.seekingAny],
               ] as const
             ).map(([val, label]) => {
               const active = setup.seeking === val;
@@ -215,7 +217,7 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
 
         {/* 3. Вік */}
         <View style={styles.block}>
-          <Text style={[styles.label, { color: theme.textMuted }]}>Твій вік</Text>
+          <Text style={[styles.label, { color: theme.textMuted }]}>{t.labelAge}</Text>
           <View style={styles.row}>
             {(
               [
@@ -258,13 +260,13 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
         {/* 4. Чи є в мене дівчина чи хлопець? */}
         <View style={styles.block}>
           <Text style={[styles.label, { color: theme.textMuted }]}>
-            Чи є в тебе дівчина чи хлопець?
+            {t.labelPartner}
           </Text>
           <View style={styles.row}>
             {(
               [
-                [true, 'Так'],
-                [false, 'Ні'],
+                [true, t.yes],
+                [false, t.no],
               ] as const
             ).map(([val, label]) => {
               const active = setup.hasPartner === val;
@@ -320,7 +322,7 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
             { color: isComplete ? theme.primaryBtnText : theme.textDim },
           ]}
         >
-          Далі →
+          {t.continueBtn}
         </Text>
       </Pressable>
     </Animated.View>
