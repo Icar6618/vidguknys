@@ -143,6 +143,8 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const [closedByPeer, setClosedByPeer] = useState<'blocked' | 'ended' | null>(
     null
   );
+  const [confirmEndOpen, setConfirmEndOpen] = useState(false);
+  const [previewPhotoUri, setPreviewPhotoUri] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [recElapsed, setRecElapsed] = useState(0);
   const [cancelArmed, setCancelArmed] = useState(false);
@@ -735,11 +737,13 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
       return (
         <>
           {hasImg ? (
-            <Image
-              source={{ uri: msg.text }}
-              style={styles.photoImage}
-              resizeMode="cover"
-            />
+            <Pressable onPress={() => setPreviewPhotoUri(msg.text)}>
+              <Image
+                source={{ uri: msg.text }}
+                style={styles.photoImage}
+                resizeMode="cover"
+              />
+            </Pressable>
           ) : (
             <View style={[styles.photoBox, { backgroundColor: theme.bgCard }]}>
               <Text style={[styles.photoIcon, { color: theme.textMuted }]}>
@@ -801,7 +805,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
             </Text>
           </Pressable>
           <Pressable
-            onPress={handleEndChatByMe}
+            onPress={() => setConfirmEndOpen(true)}
             style={[styles.endBtn, { borderColor: theme.border }]}
             hitSlop={8}
           >
@@ -1255,6 +1259,63 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
                 </Text>
               </Pressable>
             </View>
+          </View>
+        </View>
+      )}
+
+      {previewPhotoUri && (
+        <View style={styles.photoLightbox}>
+          <Pressable
+            onPress={() => setPreviewPhotoUri(null)}
+            style={styles.lightboxClose}
+            hitSlop={12}
+          >
+            <Text style={styles.lightboxCloseText}>✕</Text>
+          </Pressable>
+          <Image
+            source={{ uri: previewPhotoUri }}
+            style={styles.lightboxImg}
+            resizeMode="contain"
+          />
+        </View>
+      )}
+
+      {confirmEndOpen && (
+        <View style={[styles.modalOverlay, { backgroundColor: theme.bg }]}>
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: theme.bgCard,
+                borderColor: theme.borderStrong,
+              },
+            ]}
+          >
+            <Text style={[styles.modalTitle, { color: theme.text }]}>
+              Завершити розмову?
+            </Text>
+            <Text style={[styles.modalSubtitle, { color: theme.textMuted }]}>
+              Історія анонімного чату зникне безповоротно.
+            </Text>
+            <Pressable
+              onPress={() => {
+                setConfirmEndOpen(false);
+                handleEndChatByMe();
+              }}
+              style={[styles.confirmBtn, { backgroundColor: '#E5534B' }]}
+            >
+              <Text style={[styles.confirmBtnText, { color: '#FFFFFF' }]}>
+                Так, завершити
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setConfirmEndOpen(false)}
+              style={styles.cancelModalBtn}
+            >
+              <Text style={[styles.cancelModalText, { color: theme.textMuted }]}>
+                Залишитись у чаті
+              </Text>
+            </Pressable>
           </View>
         </View>
       )}
@@ -1898,6 +1959,38 @@ const styles = StyleSheet.create({
     width: 210,
     height: 210,
     borderRadius: 10,
+  },
+  photoLightbox: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(6, 7, 10, 0.96)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 40,
+    padding: 16,
+  },
+  lightboxClose: {
+    position: 'absolute',
+    top: 24,
+    right: 20,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 41,
+  },
+  lightboxCloseText: {
+    color: '#FFFFFF',
+    fontSize: 18,
+  },
+  lightboxImg: {
+    width: '100%',
+    height: '80%',
   },
   photoIcon: {
     fontSize: 30,
