@@ -5,8 +5,7 @@ import { CompanionProfile, INTENTS, IntentOption } from './src/theme';
 import { ThemeProvider, useTheme } from './src/ThemeContext';
 import { SettingsProvider, useSettings } from './src/SettingsContext';
 import {
-  broadcastQuickChat,
-  generateUuid,
+  broadcastQuickChatAccept,
   QuickChatInvite,
   subscribeOnlineCount,
   subscribeQuickChatAlerts,
@@ -49,6 +48,7 @@ function AppContent() {
     hasPartner: null,
   });
   const [selectedIntent, setSelectedIntent] = useState<IntentOption | null>(null);
+  const [isQuickRadar, setIsQuickRadar] = useState(false);
   const [companion, setCompanion] = useState<CompanionProfile | null>(null);
   const [roomId, setRoomId] = useState<string | undefined>(undefined);
   const [adsDisabled, setAdsDisabled] = useState<boolean>(() => {
@@ -72,8 +72,10 @@ function AppContent() {
   }, []);
 
   const openQuickChatRoom = (liveRoomId: string) => {
+    broadcastQuickChatAccept(liveRoomId);
     const friendsIntent = INTENTS.find((i) => i.id === 'friends') ?? INTENTS[0];
     setSelectedIntent(friendsIntent);
+    setIsQuickRadar(false);
     setCompanion({
       id: `quick-${liveRoomId}`,
       name: 'Швидкий чат',
@@ -88,9 +90,10 @@ function AppContent() {
   };
 
   const handleStartQuickChat = () => {
-    const newRoomId = generateUuid();
-    broadcastQuickChat(newRoomId);
-    openQuickChatRoom(newRoomId);
+    const friendsIntent = INTENTS.find((i) => i.id === 'friends') ?? INTENTS[0];
+    setSelectedIntent(friendsIntent);
+    setIsQuickRadar(true);
+    setScreen('radar');
   };
 
   useEffect(() => {
@@ -134,6 +137,7 @@ function AppContent() {
 
   const handleSelectIntent = (intent: IntentOption) => {
     setSelectedIntent(intent);
+    setIsQuickRadar(false);
     setScreen('radar');
   };
 
@@ -252,8 +256,12 @@ function AppContent() {
           <RadarScreen
             intent={selectedIntent}
             setup={setup}
+            isQuickChat={isQuickRadar}
             onMatchAccepted={handleMatchAccepted}
-            onCancel={() => setScreen('choice')}
+            onCancel={() => {
+              setIsQuickRadar(false);
+              setScreen('choice');
+            }}
           />
         )}
         {screen === 'chat' && selectedIntent && companion && (

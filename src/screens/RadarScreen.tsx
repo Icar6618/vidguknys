@@ -11,13 +11,17 @@ import { COLORS, COMPANIONS, CompanionProfile, IntentOption } from '../theme';
 import { useTheme } from '../ThemeContext';
 import { UserSetup } from './ProfileSetupScreen';
 import {
+  broadcastQuickChat,
+  generateUuid,
   isLiveBackendEnabled,
   startSignalMatch,
+  subscribeQuickChatAccept,
 } from '../services/realtime';
 
 interface RadarScreenProps {
   intent: IntentOption;
   setup: UserSetup;
+  isQuickChat?: boolean;
   onMatchAccepted: (companion: CompanionProfile, roomId?: string) => void;
   onCancel: () => void;
 }
@@ -27,6 +31,7 @@ const PEAK_HOUR_WAIT_MS = 10000;
 export const RadarScreen: React.FC<RadarScreenProps> = ({
   intent,
   setup,
+  isQuickChat,
   onMatchAccepted,
   onCancel,
 }) => {
@@ -103,8 +108,23 @@ export const RadarScreen: React.FC<RadarScreenProps> = ({
     const tQuiet = setTimeout(() => setPhase('quiet'), PEAK_HOUR_WAIT_MS);
 
     let cleanupSignal: (() => void) | null = null;
+    let cleanupQuick: (() => void) | null = null;
 
-    if (isLiveBackendEnabled()) {
+    if (isQuickChat) {
+      const quickRoomId = generateUuid();
+      broadcastQuickChat(quickRoomId);
+      cleanupQuick = subscribeQuickChatAccept(quickRoomId, () => {
+        clearTimeout(tQuiet);
+        onMatchAccepted(
+          {
+            ...demoMatch,
+            distance: 'швидкий чат',
+            inRelationship: false,
+          },
+          quickRoomId
+        );
+      });
+    } else if (isLiveBackendEnabled()) {
       const launchSignal = (lat: number, lng: number) => {
         cleanupSignal = startSignalMatch(
           {
@@ -144,6 +164,7 @@ export const RadarScreen: React.FC<RadarScreenProps> = ({
       clearTimeout(t1);
       clearTimeout(tQuiet);
       cleanupSignal?.();
+      cleanupQuick?.();
     };
   }, []);
 

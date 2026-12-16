@@ -364,6 +364,7 @@ export interface QuickChatInvite {
 }
 
 const quickListeners = new Set<(invite: QuickChatInvite) => void>();
+const quickAcceptListeners = new Set<(roomId: string) => void>();
 let quickChannel: ReturnType<SupabaseClient['channel']> | null = null;
 
 function ensureQuickChannel() {
@@ -377,6 +378,12 @@ function ensureQuickChannel() {
         const data = payload.payload as QuickChatInvite | undefined;
         if (data?.roomId && data.senderId && data.senderId !== myId) {
           quickListeners.forEach((cb) => cb(data));
+        }
+      })
+      .on('broadcast', { event: 'quick_accept' }, (payload) => {
+        const data = payload.payload as { roomId?: string; senderId?: string } | undefined;
+        if (data?.roomId && data.senderId && data.senderId !== myId) {
+          quickAcceptListeners.forEach((cb) => cb(data.roomId!));
         }
       })
       .subscribe();
@@ -394,12 +401,36 @@ export function subscribeQuickChatAlerts(
   };
 }
 
+export function subscribeQuickChatAccept(
+  targetRoomId: string,
+  onAccepted: () => void
+): () => void {
+  ensureQuickChannel();
+  const handler = (roomId: string) => {
+    if (roomId === targetRoomId) onAccepted();
+  };
+  quickAcceptListeners.add(handler);
+  return () => {
+    quickAcceptListeners.delete(handler);
+  };
+}
+
 export function broadcastQuickChat(roomId: string): void {
   const ch = ensureQuickChannel();
   if (!ch) return;
   ch.send({
     type: 'broadcast',
     event: 'quick_sos',
+    payload: { roomId, senderId: getOrCreateUserId() },
+  });
+}
+
+export function broadcastQuickChatAccept(roomId: string): void {
+  const ch = ensureQuickChannel();
+  if (!ch) return;
+  ch.send({
+    type: 'broadcast',
+    event: 'quick_accept',
     payload: { roomId, senderId: getOrCreateUserId() },
   });
 }
