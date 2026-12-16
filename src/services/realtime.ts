@@ -312,6 +312,10 @@ export function createTypingChannel(
   };
 }
 
+const onlineListeners = new Set<(count: number) => void>();
+let onlineChannel: ReturnType<SupabaseClient['channel']> | null = null;
+let lastOnlineCount = 1;
+
 export function subscribeOnlineCount(
   onCount: (count: number) => void
 ): () => void {
@@ -321,28 +325,35 @@ export function subscribeOnlineCount(
     return () => {};
   }
 
-  const myId = getOrCreateUserId();
-  const channel = sb.channel('vidguknys_online', {
-    config: { presence: { key: myId } },
-  });
+  onlineListeners.add(onCount);
+  onCount(lastOnlineCount);
 
-  const update = () => {
-    const state = channel.presenceState();
-    const total = Object.keys(state).length;
-    onCount(Math.max(1, total));
-  };
-
-  channel
-    .on('presence', { event: 'sync' }, update)
-    .on('presence', { event: 'join' }, update)
-    .on('presence', { event: 'leave' }, update)
-    .subscribe(async (status) => {
-      if (status === 'SUBSCRIBED') {
-        await channel.track({ online_at: new Date().toISOString() });
-      }
+  if (!onlineChannel) {
+    const myId = getOrCreateUserId();
+    const channel = sb.channel('vidguknys_online', {
+      config: { presence: { key: myId } },
     });
 
+    const broadcastCount = () => {
+      const state = channel.presenceState();
+      lastOnlineCount = Math.max(1, Object.keys(state).length);
+      onlineListeners.forEach((cb) => cb(lastOnlineCount));
+    };
+
+    channel
+      .on('presence', { event: 'sync' }, broadcastCount)
+      .on('presence', { event: 'join' }, broadcastCount)
+      .on('presence', { event: 'leave' }, broadcastCount)
+      .subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          await channel.track({ online_at: new Date().toISOString() });
+        }
+      });
+
+    onlineChannel = channel;
+  }
+
   return () => {
-    sb.removeChannel(channel);
+    onlineListeners.delete(onCount);
   };
 }
