@@ -3,8 +3,12 @@ import { getWalkInfo } from '../components/MapPreview';
 import { IntentId, UserGender } from '../theme';
 import { SeekingGender } from '../screens/ProfileSetupScreen';
 
-const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
-const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
+const SUPABASE_URL =
+  process.env.EXPO_PUBLIC_SUPABASE_URL ||
+  'https://keqhjplbtdvsvsjkrbtz.supabase.co';
+const SUPABASE_ANON_KEY =
+  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ||
+  'sb_publishable_8J9eyleBIbtRXYEwv5I2ZA_GAVA4onw';
 
 let client: SupabaseClient | null = null;
 
@@ -21,11 +25,11 @@ function getClient(): SupabaseClient | null {
 }
 
 export function getOrCreateUserId(): string {
-  if (typeof window !== 'undefined' && window.localStorage) {
-    const existing = window.localStorage.getItem('vidguknys_uid');
+  if (typeof window !== 'undefined' && window.sessionStorage) {
+    const existing = window.sessionStorage.getItem('vidguknys_uid');
     if (existing) return existing;
     const created = `u_${Math.random().toString(36).slice(2)}_${Date.now()}`;
-    window.localStorage.setItem('vidguknys_uid', created);
+    window.sessionStorage.setItem('vidguknys_uid', created);
     return created;
   }
   return `u_${Math.random().toString(36).slice(2)}_${Date.now()}`;
