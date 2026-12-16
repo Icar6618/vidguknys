@@ -145,6 +145,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   );
   const [confirmEndOpen, setConfirmEndOpen] = useState(false);
   const [previewPhotoUri, setPreviewPhotoUri] = useState<string | null>(null);
+  const [needLocationWarning, setNeedLocationWarning] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [recElapsed, setRecElapsed] = useState(0);
   const [cancelArmed, setCancelArmed] = useState(false);
@@ -648,26 +649,35 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
 
   const renderBubbleContent = (msg: Message) => {
     if (msg.kind === 'location' && msg.lat !== undefined && msg.lng !== undefined) {
-      const hasBoth = msg.peerLat !== undefined && msg.peerLng !== undefined;
-      const walk = hasBoth
-        ? getWalkInfo(msg.lat, msg.lng, msg.peerLat!, msg.peerLng!)
+      const hasBoth = Boolean(mySentLoc && peerSentLoc);
+      const mapLat = hasBoth ? mySentLoc!.lat : msg.lat;
+      const mapLng = hasBoth ? mySentLoc!.lng : msg.lng;
+      const mapPeerLat = hasBoth ? peerSentLoc!.lat : msg.peerLat;
+      const mapPeerLng = hasBoth ? peerSentLoc!.lng : msg.peerLng;
+      const showRoute = mapPeerLat !== undefined && mapPeerLng !== undefined;
+      const walk = showRoute
+        ? getWalkInfo(mapLat, mapLng, mapPeerLat!, mapPeerLng!)
         : null;
       return (
         <Pressable
           onPress={() => {
-            if (hasBoth) setRouteModalOpen(true);
+            if (hasBoth) {
+              setRouteModalOpen(true);
+            } else if (msg.sender === 'peer' && !mySentLoc) {
+              setNeedLocationWarning(true);
+            }
           }}
           style={styles.locBubble}
         >
           <MapPreview
-            lat={msg.lat}
-            lng={msg.lng}
-            peerLat={msg.peerLat}
-            peerLng={msg.peerLng}
+            lat={mapLat}
+            lng={mapLng}
+            peerLat={mapPeerLat}
+            peerLng={mapPeerLng}
             height={165}
             dim={!theme.isLight}
           />
-          {walk && (
+          {walk ? (
             <View
               style={[
                 styles.walkStrip,
@@ -681,6 +691,23 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
                 відкрити
               </Text>
             </View>
+          ) : (
+            msg.sender === 'peer' &&
+            !mySentLoc && (
+              <View
+                style={[
+                  styles.walkStrip,
+                  {
+                    backgroundColor: theme.bgElevated,
+                    borderTopColor: theme.border,
+                  },
+                ]}
+              >
+                <Text style={[styles.walkStripHint, { color: intent.accent }]}>
+                  Натисни, щоб відкрити маршрут
+                </Text>
+              </View>
+            )
           )}
           <View style={styles.locTimeChip}>
             <Text style={styles.locTimeText}>{msg.time}</Text>
@@ -1277,6 +1304,47 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
             style={styles.lightboxImg}
             resizeMode="contain"
           />
+        </View>
+      )}
+
+      {needLocationWarning && (
+        <View style={[styles.modalOverlay, { backgroundColor: theme.bg }]}>
+          <View
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: theme.bgCard,
+                borderColor: theme.borderStrong,
+              },
+            ]}
+          >
+            <Text style={[styles.modalTitle, { color: theme.text }]}>
+              Надішли своє місцезнаходження
+            </Text>
+            <Text style={[styles.modalSubtitle, { color: theme.textMuted }]}>
+              Щоб відкрити карту та побачити маршрут до співрозмовника, спочатку
+              поділись своїм місцезнаходженням.
+            </Text>
+            <Pressable
+              onPress={() => {
+                setNeedLocationWarning(false);
+                openLocationPicker();
+              }}
+              style={[styles.confirmBtn, { backgroundColor: intent.accent }]}
+            >
+              <Text style={styles.confirmBtnText}>
+                Надіслати своє місцезнаходження
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setNeedLocationWarning(false)}
+              style={styles.cancelModalBtn}
+            >
+              <Text style={[styles.cancelModalText, { color: theme.textMuted }]}>
+                Скасувати
+              </Text>
+            </Pressable>
+          </View>
         </View>
       )}
 
