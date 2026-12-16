@@ -149,6 +149,11 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const recTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const touchStartRef = useRef({ x: 0, y: 0 });
   const cancelArmedRef = useRef(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
+  const [playingMsgId, setPlayingMsgId] = useState<string | null>(null);
   const [permissions, setPermissions] = useState<PermissionsState>({
     photo: true,
     video: true,
@@ -497,6 +502,30 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
     recTimerRef.current = setInterval(() => {
       setRecElapsed(Date.now() - recStartRef.current);
     }, 100);
+
+    audioChunksRef.current = [];
+    if (
+      typeof navigator !== 'undefined' &&
+      navigator.mediaDevices &&
+      typeof MediaRecorder !== 'undefined'
+    ) {
+      navigator.mediaDevices
+        .getUserMedia({ audio: true })
+        .then((stream) => {
+          mediaStreamRef.current = stream;
+          const recorder = new MediaRecorder(stream);
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) {
+              audioChunksRef.current.push(ev.data);
+            }
+          };
+          recorder.start();
+          mediaRecorderRef.current = recorder;
+        })
+        .catch(() => {
+          mediaRecorderRef.current = null;
+        });
+    }
   };
 
   const moveRecording = (x: number, y: number) => {
@@ -514,12 +543,70 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const finishRecording = () => {
     stopRecTimer();
     const elapsed = Date.now() - recStartRef.current;
+    const wasCancelled = cancelArmedRef.current || elapsed < 500;
+    const durationSec = Math.max(1, Math.round(elapsed / 1000));
     setIsRecording(false);
     setCancelArmed(false);
-    if (cancelArmedRef.current || elapsed < 500) return;
+
+    const recorder = mediaRecorderRef.current;
+    const stream = mediaStreamRef.current;
+    mediaRecorderRef.current = null;
+    mediaStreamRef.current = null;
+
+    if (recorder && recorder.state !== 'inactive') {
+      recorder.onstop = () => {
+        stream?.getTracks().forEach((t) => t.stop());
+        if (wasCancelled) return;
+        const blob = new Blob(audioChunksRef.current, {
+          type: recorder.mimeType || 'audio/webm',
+        });
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const dataUrl =
+            typeof reader.result === 'string'
+              ? reader.result
+              : 'Голосове повідомлення';
+          sendMessage(dataUrl, {
+            kind: 'voice',
+            duration: durationSec,
+          });
+        };
+        reader.readAsDataURL(blob);
+      };
+      recorder.stop();
+      return;
+    }
+
+    stream?.getTracks().forEach((t) => t.stop());
+    if (wasCancelled) return;
     sendMessage('Голосове повідомлення', {
       kind: 'voice',
-      duration: Math.max(1, Math.round(elapsed / 1000)),
+      duration: durationSec,
+    });
+  };
+
+  const togglePlayVoice = (msg: Message) => {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
+
+    if (playingMsgId === msg.id) {
+      audioPlayerRef.current?.pause();
+      audioPlayerRef.current = null;
+      setPlayingMsgId(null);
+      return;
+    }
+
+    if (!msg.text.startsWith('data:audio')) return;
+
+    audioPlayerRef.current?.pause();
+    const audio = new Audio(msg.text);
+    audioPlayerRef.current = audio;
+    setPlayingMsgId(msg.id);
+    audio.onended = () => {
+      setPlayingMsgId(null);
+      audioPlayerRef.current = null;
+    };
+    audio.play().catch(() => {
+      setPlayingMsgId(null);
     });
   };
 
@@ -566,11 +653,25 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
       );
     }
     if (msg.kind === 'voice') {
+      const isPlaying = playingMsgId === msg.id;
+      const hasAudio = msg.text.startsWith('data:audio');
       return (
         <>
-          <View style={styles.voiceRow}>
-            <View style={[styles.voicePlay, { backgroundColor: intent.accent }]}>
-              <Text style={styles.voicePlayIcon}>▶</Text>
+          <Pressable
+            onPress={() => togglePlayVoice(msg)}
+            style={styles.voiceRow}
+          >
+            <View
+              style={[
+                styles.voicePlay,
+                {
+                  backgroundColor: hasAudio ? intent.accent : theme.borderStrong,
+                },
+              ]}
+            >
+              <Text style={styles.voicePlayIcon}>
+                {isPlaying ? '❚❚' : '▶'}
+              </Text>
             </View>
             <View style={styles.waveRow}>
               {WAVE.map((h, i) => (
@@ -578,12 +679,17 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
                   key={i}
                   style={[
                     styles.waveBar,
-                    { height: h, backgroundColor: theme.textMuted },
+                    {
+                      height: h,
+                      backgroundColor: isPlaying
+                        ? intent.accent
+                        : theme.textMuted,
+                    },
                   ]}
                 />
               ))}
             </View>
-          </View>
+          </Pressable>
           <Text style={[styles.bubbleTime, { color: theme.textDim }]}>
             {formatDuration(msg.duration ?? 1)} · {msg.time}
           </Text>
