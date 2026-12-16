@@ -10,8 +10,9 @@ import { ChoiceScreen } from './src/screens/ChoiceScreen';
 import { RadarScreen } from './src/screens/RadarScreen';
 import { ChatScreen } from './src/screens/ChatScreen';
 import { AdScreen } from './src/screens/AdScreen';
+import { NoAdsScreen } from './src/screens/NoAdsScreen';
 
-type Screen = 'age' | 'home' | 'setup' | 'choice' | 'radar' | 'chat' | 'ad';
+type Screen = 'age' | 'home' | 'noAds' | 'setup' | 'choice' | 'radar' | 'chat' | 'ad';
 
 function AppContent() {
   const { theme } = useTheme();
@@ -25,6 +26,20 @@ function AppContent() {
   const [selectedIntent, setSelectedIntent] = useState<IntentOption | null>(null);
   const [companion, setCompanion] = useState<CompanionProfile | null>(null);
   const [roomId, setRoomId] = useState<string | undefined>(undefined);
+  const [adsDisabled, setAdsDisabled] = useState<boolean>(() => {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage.getItem('vidguknys_no_ads') === '1';
+    }
+    return false;
+  });
+
+  const handleSubscribeNoAds = () => {
+    setAdsDisabled(true);
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem('vidguknys_no_ads', '1');
+    }
+    setScreen('home');
+  };
 
   const handleSelectIntent = (intent: IntentOption) => {
     setSelectedIntent(intent);
@@ -65,7 +80,18 @@ function AppContent() {
           <AgeGateScreen onConfirmAdult={() => setScreen('home')} />
         )}
         {screen === 'home' && (
-          <HomeScreen onPressLonely={() => setScreen('setup')} />
+          <HomeScreen
+            adsDisabled={adsDisabled}
+            onPressLonely={() => setScreen('setup')}
+            onOpenNoAds={() => setScreen('noAds')}
+          />
+        )}
+        {screen === 'noAds' && (
+          <NoAdsScreen
+            adsDisabled={adsDisabled}
+            onSubscribe={handleSubscribeNoAds}
+            onBack={() => setScreen('home')}
+          />
         )}
         {screen === 'setup' && (
           <ProfileSetupScreen
@@ -95,7 +121,7 @@ function AppContent() {
             intent={selectedIntent}
             companion={companion}
             roomId={roomId}
-            onEndChat={() => setScreen('ad')}
+            onEndChat={() => (adsDisabled ? handleReset() : setScreen('ad'))}
           />
         )}
         {screen === 'ad' && <AdScreen onFinishAd={handleReset} />}

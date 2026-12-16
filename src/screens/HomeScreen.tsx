@@ -13,7 +13,9 @@ import { soundEngine } from '../utils/sound';
 import { cancelVibration, pulseVibration } from '../utils/vibration';
 
 interface HomeScreenProps {
+  adsDisabled?: boolean;
   onPressLonely: () => void;
+  onOpenNoAds: () => void;
 }
 
 const BUTTON_SIZE = 216;
@@ -32,7 +34,11 @@ const PARTICLES = Array.from({ length: PARTICLE_COUNT }).map((_, i) => {
   };
 });
 
-export const HomeScreen: React.FC<HomeScreenProps> = ({ onPressLonely }) => {
+export const HomeScreen: React.FC<HomeScreenProps> = ({
+  adsDisabled,
+  onPressLonely,
+  onOpenNoAds,
+}) => {
   const { theme } = useTheme();
   const pulse1 = useRef(new Animated.Value(0)).current;
   const pulse2 = useRef(new Animated.Value(0)).current;
@@ -332,7 +338,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onPressLonely }) => {
         ]}
       />
 
-      <View />
+      <Pressable
+        onPress={onOpenNoAds}
+        style={({ pressed }) => [
+          styles.noAdsBtn,
+          pressed && { opacity: 0.75 },
+        ]}
+        hitSlop={10}
+      >
+        <View style={styles.adsBadge}>
+          <Text style={styles.adsBadgeText}>ADS</Text>
+          <View style={styles.adsSlash} />
+        </View>
+        <Text style={styles.noAdsText}>
+          {adsDisabled ? 'Реклама вимкнена' : 'Вимкнути рекламу'}
+        </Text>
+      </Pressable>
 
       <View style={styles.center}>
         {!isHolding && !isCompleting && (
@@ -515,6 +536,43 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 48,
     paddingHorizontal: 28,
+  },
+  noAdsBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+  },
+  adsBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: '#E53946',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  adsBadgeText: {
+    color: '#E53946',
+    fontSize: 8,
+    fontWeight: '800',
+    letterSpacing: 0.3,
+  },
+  adsSlash: {
+    position: 'absolute',
+    width: 28,
+    height: 2,
+    backgroundColor: '#E53946',
+    transform: [{ rotate: '-45deg' }],
+  },
+  noAdsText: {
+    color: '#E53946',
+    fontSize: 14,
+    fontWeight: '500',
+    letterSpacing: 0.3,
   },
   screenFlash: {
     position: 'absolute',
