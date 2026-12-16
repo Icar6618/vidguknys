@@ -12,12 +12,15 @@ import {
 } from 'react-native';
 import { COLORS, CompanionProfile, IntentOption } from '../theme';
 import { useTheme } from '../ThemeContext';
+import { useSettings } from '../SettingsContext';
 import { getWalkInfo, MapPreview } from '../components/MapPreview';
 import {
   getOrCreateUserId,
   sendRoomMessage,
   subscribeRoomMessages,
 } from '../services/realtime';
+import { soundEngine } from '../utils/sound';
+import { pulseVibration } from '../utils/vibration';
 
 interface Message {
   id: string;
@@ -76,6 +79,26 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   onEndChat,
 }) => {
   const { theme } = useTheme();
+  const { settings } = useSettings();
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+
+  const notifyIncoming = () => {
+    const s = settingsRef.current;
+    const isBg = typeof document !== 'undefined' && document.hidden;
+    if (s.notifyOnlyBackground && !isBg) return;
+    if (s.newMsgVibrate) pulseVibration(35);
+    if (s.newMsgSound) soundEngine.playMessageSound();
+  };
+
+  useEffect(() => {
+    if (settingsRef.current.chatOpenVibrate) pulseVibration(45);
+    if (settingsRef.current.chatOpenSound) soundEngine.playChatOpenSound();
+    return () => {
+      if (settingsRef.current.chatOpenVibrate) pulseVibration(35);
+      if (settingsRef.current.chatOpenSound) soundEngine.playChatCloseSound();
+    };
+  }, []);
   const [messages, setMessages] = useState<Message[]>(() =>
     roomId
       ? []
@@ -160,6 +183,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
           duration: incoming.duration,
         },
       ]);
+      notifyIncoming();
     });
   }, [roomId]);
 
@@ -206,6 +230,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
           time: getTime(),
         },
       ]);
+      notifyIncoming();
     }, delay);
   };
 
@@ -733,8 +758,10 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
                   color: theme.text,
                 },
               ]}
-              onSubmitEditing={() => sendMessage()}
-              returnKeyType="send"
+              onSubmitEditing={() => {
+                if (settings.sendOnEnter) sendMessage();
+              }}
+              returnKeyType={settings.sendOnEnter ? 'send' : 'default'}
             />
           </>
         )}

@@ -2,6 +2,8 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../ThemeContext';
 import { AppSettings, useSettings } from '../SettingsContext';
+import { soundEngine } from '../utils/sound';
+import { pulseVibration } from '../utils/vibration';
 
 interface SettingsScreenProps {
   adsDisabled: boolean;
@@ -21,7 +23,19 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     const checked = settings[key];
     return (
       <Pressable
-        onPress={() => toggleSetting(key)}
+        onPress={() => {
+          const willEnable = !checked;
+          toggleSetting(key);
+          if (willEnable) {
+            if (key === 'chatOpenVibrate' || key === 'newMsgVibrate') {
+              pulseVibration(35);
+            } else if (key === 'chatOpenSound') {
+              soundEngine.playChatOpenSound();
+            } else if (key === 'newMsgSound') {
+              soundEngine.playMessageSound();
+            }
+          }
+        }}
         style={[
           styles.row,
           { backgroundColor: theme.bgCard, borderBottomColor: theme.border },
