@@ -57,7 +57,6 @@ function AppContent() {
     }
     return false;
   });
-  const [peakBannerCount, setPeakBannerCount] = useState<number | null>(null);
   const [quickInvite, setQuickInvite] = useState<QuickChatInvite | null>(null);
   const lastPeakNotifiedRef = useRef<number>(0);
 
@@ -110,10 +109,6 @@ function AppContent() {
       const now = Date.now();
       if (now - lastPeakNotifiedRef.current < COOLDOWN_MS) return;
       lastPeakNotifiedRef.current = now;
-
-      setPeakBannerCount(count);
-      pulseVibration(60);
-      soundEngine.playMessageSound();
 
       if ('Notification' in window && Notification.permission === 'granted') {
         try {
@@ -172,44 +167,50 @@ function AppContent() {
         ]}
       >
         {quickInvite && screen !== 'chat' && (
-          <View
-            style={[
-              styles.peakBanner,
-              { backgroundColor: theme.bgCard, borderColor: '#38D4FF' },
-            ]}
-          >
-            <Pressable
-              onPress={() => openQuickChatRoom(quickInvite.roomId)}
-              style={{ flex: 1 }}
+          <View style={[styles.quickOverlay, { backgroundColor: theme.bg }]}>
+            <View
+              style={[
+                styles.quickCard,
+                {
+                  backgroundColor: theme.bgCard,
+                  borderColor: '#38D4FF',
+                },
+              ]}
             >
-              <Text style={[styles.peakBannerText, { color: theme.text }]}>
-                ⚡ Хтось терміново шукає співрозмовника! Натисни для швидкого
-                чату
+              <View style={styles.quickIconWrap}>
+                <Text style={styles.quickIcon}>⚡</Text>
+              </View>
+              <Text style={[styles.quickTitle, { color: theme.text }]}>
+                Хтось терміново шукає співрозмовника
               </Text>
-            </Pressable>
-            <Pressable onPress={() => setQuickInvite(null)} hitSlop={10}>
-              <Text style={[styles.peakBannerClose, { color: '#38D4FF' }]}>
-                ✕
+              <Text style={[styles.quickSub, { color: theme.textMuted }]}>
+                Людина просто зараз чекає на розмову. Натисни нижче, щоб одразу
+                відкрити швидкий чат.
               </Text>
-            </Pressable>
+
+              <Pressable
+                onPress={() => openQuickChatRoom(quickInvite.roomId)}
+                style={({ pressed }) => [
+                  styles.quickPrimaryBtn,
+                  pressed && { opacity: 0.85 },
+                ]}
+              >
+                <Text style={styles.quickPrimaryText}>
+                  Відкрити швидкий чат
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => setQuickInvite(null)}
+                style={styles.quickDismissBtn}
+                hitSlop={10}
+              >
+                <Text style={[styles.quickDismissText, { color: theme.textMuted }]}>
+                  Не зараз
+                </Text>
+              </Pressable>
+            </View>
           </View>
-        )}
-        {peakBannerCount !== null && (
-          <Pressable
-            onPress={() => {
-              setPeakBannerCount(null);
-              if (screen === 'home' || screen === 'age') setScreen('setup');
-            }}
-            style={[
-              styles.peakBanner,
-              { backgroundColor: theme.bgCard, borderColor: '#4CAF6A' },
-            ]}
-          >
-            <Text style={[styles.peakBannerText, { color: theme.text }]}>
-              🔔 Висока активність! Зараз онлайн: {peakBannerCount}
-            </Text>
-            <Text style={styles.peakBannerClose}>✕</Text>
-          </Pressable>
         )}
         {screen === 'age' && (
           <AgeGateScreen onConfirmAdult={() => setScreen('home')} />
@@ -308,25 +309,67 @@ const styles = StyleSheet.create({
         }
       : {}),
   },
-  peakBanner: {
-    flexDirection: 'row',
+  quickOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    justifyContent: 'center',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginHorizontal: 14,
-    marginTop: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderRadius: 14,
+    padding: 24,
+    zIndex: 50,
+  },
+  quickCard: {
+    width: '100%',
+    borderRadius: 24,
     borderWidth: 1.5,
+    padding: 28,
+    alignItems: 'center',
+    gap: 14,
   },
-  peakBannerText: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '500',
+  quickIconWrap: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: 'rgba(56, 212, 255, 0.14)',
+    borderWidth: 1.5,
+    borderColor: '#38D4FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
   },
-  peakBannerClose: {
-    color: '#4CAF6A',
+  quickIcon: {
+    fontSize: 28,
+  },
+  quickTitle: {
+    fontSize: 22,
+    fontWeight: '400',
+    textAlign: 'center',
+    lineHeight: 29,
+  },
+  quickSub: {
     fontSize: 14,
-    marginLeft: 10,
+    lineHeight: 20,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  quickPrimaryBtn: {
+    width: '100%',
+    paddingVertical: 15,
+    borderRadius: 14,
+    backgroundColor: '#38D4FF',
+    alignItems: 'center',
+  },
+  quickPrimaryText: {
+    color: '#0B0D12',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  quickDismissBtn: {
+    paddingVertical: 8,
+  },
+  quickDismissText: {
+    fontSize: 14,
   },
 });
