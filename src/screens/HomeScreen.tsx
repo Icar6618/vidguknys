@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { ComponentRef, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -67,6 +67,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const vibIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const chargeValueRef = useRef(0);
   const completedRef = useRef(false);
+  const webBtnRef = useRef<ComponentRef<typeof Pressable>>(null);
+  const pressInRef = useRef<() => void>(() => {});
+  const pressOutRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     const createPulse = (anim: Animated.Value, delay: number) =>
@@ -251,6 +254,46 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       useNativeDriver: false,
     }).start();
   };
+
+  pressInRef.current = handlePressIn;
+  pressOutRef.current = handlePressOut;
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const node = webBtnRef.current as unknown as HTMLElement | null;
+    if (!node || typeof node.addEventListener !== 'function') return;
+
+    const onTouchStart = (e: TouchEvent) => {
+      e.preventDefault();
+      pressInRef.current();
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      e.preventDefault();
+      pressOutRef.current();
+    };
+    const onMouseDown = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      pressInRef.current();
+    };
+    const onMouseUp = () => pressOutRef.current();
+    const onContextMenu = (e: Event) => e.preventDefault();
+
+    node.addEventListener('touchstart', onTouchStart, { passive: false });
+    node.addEventListener('touchend', onTouchEnd, { passive: false });
+    node.addEventListener('touchcancel', onTouchEnd, { passive: false });
+    node.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('mouseup', onMouseUp);
+    node.addEventListener('contextmenu', onContextMenu);
+
+    return () => {
+      node.removeEventListener('touchstart', onTouchStart);
+      node.removeEventListener('touchend', onTouchEnd);
+      node.removeEventListener('touchcancel', onTouchEnd);
+      node.removeEventListener('mousedown', onMouseDown);
+      window.removeEventListener('mouseup', onMouseUp);
+      node.removeEventListener('contextmenu', onContextMenu);
+    };
+  }, []);
 
   const ringStyle = (anim: Animated.Value) => ({
     transform: [
@@ -506,15 +549,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </View>
 
             <Pressable
-              onPressIn={handlePressIn}
-              onPressOut={handlePressOut}
+              ref={webBtnRef}
+              onPressIn={Platform.OS === 'web' ? undefined : handlePressIn}
+              onPressOut={Platform.OS === 'web' ? undefined : handlePressOut}
               pressRetentionOffset={{ top: 90, bottom: 90, left: 90, right: 90 }}
-              {...(Platform.OS === 'web'
-                ? {
-                    onContextMenu: (e: { preventDefault: () => void }) =>
-                      e.preventDefault(),
-                  }
-                : {})}
               style={[
                 styles.mainButton,
                 {
