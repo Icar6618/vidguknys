@@ -24,6 +24,20 @@ function getClient(): SupabaseClient | null {
   return client;
 }
 
+function generateUuid(): string {
+  if (
+    typeof crypto !== 'undefined' &&
+    typeof crypto.randomUUID === 'function'
+  ) {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 export function getOrCreateUserId(): string {
   if (typeof window !== 'undefined' && window.sessionStorage) {
     const existing = window.sessionStorage.getItem('vidguknys_uid');
@@ -65,6 +79,18 @@ export function startSignalMatch(
   let cancelled = false;
   let mySignalId: string | null = null;
   let channel: ReturnType<SupabaseClient['channel']> | null = null;
+  let pollTimer: ReturnType<typeof setInterval> | null = null;
+  let matched = false;
+
+  const notifyOnce = (res: LiveMatchResult) => {
+    if (cancelled || matched) return;
+    matched = true;
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+    onMatched(res);
+  };
 
   const run = async () => {
     const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
@@ -89,10 +115,7 @@ export function startSignalMatch(
     });
 
     if (match) {
-      const roomId =
-        typeof crypto !== 'undefined' && crypto.randomUUID
-          ? crypto.randomUUID()
-          : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const roomId = generateUuid();
 
       const { error } = await sb
         .from('signals')
@@ -107,7 +130,7 @@ export function startSignalMatch(
           match.lat,
           match.lng
         );
-        onMatched({
+        notifyOnce({
           roomId,
           distanceLabel: `${distanceLabel} поруч`,
           peerInRelationship: Boolean(match.has_partner),
@@ -146,8 +169,8 @@ export function startSignalMatch(
         },
         (payload) => {
           const updated = payload.new as { matched_room_id?: string };
-          if (updated.matched_room_id && !cancelled) {
-            onMatched({
+          if (updated.matched_room_id) {
+            notifyOnce({
               roomId: updated.matched_room_id,
               distanceLabel: 'поруч',
               peerInRelationship: false,
@@ -156,16 +179,37 @@ export function startSignalMatch(
         }
       )
       .subscribe();
+
+    // Polling fallback every 2s in case Realtime WebSocket is delayed
+    pollTimer = setInterval(async () => {
+      if (cancelled || matched || !mySignalId) return;
+      const { data: row } = await sb
+        .from('signals')
+        .select('matched_room_id')
+        .eq('id', mySignalId)
+        .single();
+      if (row?.matched_room_id) {
+        notifyOnce({
+          roomId: row.matched_room_id,
+          distanceLabel: 'поруч',
+          peerInRelationship: false,
+        });
+      }
+    }, 2000);
   };
 
   run().catch(() => {});
 
   return () => {
     cancelled = true;
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
     if (channel) {
       sb.removeChannel(channel);
     }
-    if (mySignalId) {
+    if (mySignalId && !matched) {
       sb.from('signals').delete().eq('id', mySignalId).then(() => {});
     }
   };
