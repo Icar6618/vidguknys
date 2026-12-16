@@ -1,9 +1,12 @@
-import React, { useState } from 'react';
-import { Platform, SafeAreaView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { CompanionProfile, IntentOption } from './src/theme';
 import { ThemeProvider, useTheme } from './src/ThemeContext';
 import { SettingsProvider } from './src/SettingsContext';
+import { subscribeOnlineCount } from './src/services/realtime';
+import { soundEngine } from './src/utils/sound';
+import { pulseVibration } from './src/utils/vibration';
 import { AgeGateScreen } from './src/screens/AgeGateScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { ProfileSetupScreen, UserSetup } from './src/screens/ProfileSetupScreen';
@@ -43,6 +46,39 @@ function AppContent() {
     }
     return false;
   });
+  const [peakBannerCount, setPeakBannerCount] = useState<number | null>(null);
+  const lastPeakNotifiedRef = useRef<number>(0);
+
+  useEffect(() => {
+    const HIGH_ACTIVITY_THRESHOLD = 2;
+    const COOLDOWN_MS = 5 * 60 * 1000;
+
+    return subscribeOnlineCount((count) => {
+      if (count < HIGH_ACTIVITY_THRESHOLD) return;
+      if (typeof window === 'undefined') return;
+      const enabled =
+        window.localStorage?.getItem('vidguknys_notify_peak') === '1';
+      if (!enabled) return;
+
+      const now = Date.now();
+      if (now - lastPeakNotifiedRef.current < COOLDOWN_MS) return;
+      lastPeakNotifiedRef.current = now;
+
+      setPeakBannerCount(count);
+      pulseVibration(60);
+      soundEngine.playMessageSound();
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification('Відгукнись — висока активність!', {
+            body: `Зараз у застосунку вже ${count} користувачів онлайн. Заходь, щоб знайти співрозмовника поруч!`,
+          });
+        } catch {
+          // ignore
+        }
+      }
+    });
+  }, []);
 
   const handleSubscribeNoAds = () => {
     setAdsDisabled(true);
@@ -87,6 +123,23 @@ function AppContent() {
           },
         ]}
       >
+        {peakBannerCount !== null && (
+          <Pressable
+            onPress={() => {
+              setPeakBannerCount(null);
+              if (screen === 'home' || screen === 'age') setScreen('setup');
+            }}
+            style={[
+              styles.peakBanner,
+              { backgroundColor: theme.bgCard, borderColor: '#4CAF6A' },
+            ]}
+          >
+            <Text style={[styles.peakBannerText, { color: theme.text }]}>
+              🔔 Висока активність! Зараз онлайн: {peakBannerCount}
+            </Text>
+            <Text style={styles.peakBannerClose}>✕</Text>
+          </Pressable>
+        )}
         {screen === 'age' && (
           <AgeGateScreen onConfirmAdult={() => setScreen('home')} />
         )}
@@ -178,5 +231,26 @@ const styles = StyleSheet.create({
           overflow: 'hidden',
         }
       : {}),
+  },
+  peakBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginHorizontal: 14,
+    marginTop: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: 14,
+    borderWidth: 1.5,
+  },
+  peakBannerText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  peakBannerClose: {
+    color: '#4CAF6A',
+    fontSize: 14,
+    marginLeft: 10,
   },
 });
