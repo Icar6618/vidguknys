@@ -89,19 +89,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
       <ScrollView showsVerticalScrollIndicator={false}>
         <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
-          Платний функціонал
+          Нове повідомлення в чаті
         </Text>
-        <Pressable
-          onPress={onOpenNoAds}
-          style={[
-            styles.row,
-            { backgroundColor: theme.bgCard, borderBottomColor: theme.border },
-          ]}
-        >
-          <Text style={styles.noAdsLabel}>
-            {adsDisabled ? 'Реклама вимкнена ✓' : 'Вимкнути рекламу'}
-          </Text>
-        </Pressable>
+        {renderCheckbox(
+          'Сповіщати лише у фоновому режимі',
+          'notifyOnlyBackground'
+        )}
+        {renderCheckbox('Вібрація', 'newMsgVibrate')}
+        {renderCheckbox('Звук', 'newMsgSound')}
 
         <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
           Оформлення
@@ -118,28 +113,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         )}
 
         <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
-          Налаштування відправки
-        </Text>
-        {renderCheckbox(
-          'Відправка повідомлення натисканням Enter',
-          'sendOnEnter'
-        )}
-
-        <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
           Відкриття і закриття чату
         </Text>
         {renderCheckbox('Вібрація', 'chatOpenVibrate')}
         {renderCheckbox('Звук', 'chatOpenSound')}
-
-        <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
-          Нове повідомлення в чаті
-        </Text>
-        {renderCheckbox(
-          'Сповіщати лише у фоновому режимі',
-          'notifyOnlyBackground'
-        )}
-        {renderCheckbox('Вібрація', 'newMsgVibrate')}
-        {renderCheckbox('Звук', 'newMsgSound')}
 
         <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
           Швидкий чат
@@ -148,6 +125,21 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           'Отримувати сповіщення про швидкий чат',
           'quickChatAlerts'
         )}
+
+        <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
+          Платний функціонал
+        </Text>
+        <Pressable
+          onPress={onOpenNoAds}
+          style={[
+            styles.row,
+            { backgroundColor: theme.bgCard, borderBottomColor: theme.border },
+          ]}
+        >
+          <Text style={styles.noAdsLabel}>
+            {adsDisabled ? 'Реклама вимкнена ✓' : 'Вимкнути рекламу'}
+          </Text>
+        </Pressable>
 
         <View style={{ height: 28 }} />
       </ScrollView>
