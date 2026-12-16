@@ -12,6 +12,7 @@ import {
 } from './src/services/realtime';
 import { soundEngine } from './src/utils/sound';
 import { pulseVibration } from './src/utils/vibration';
+import { initAdMob, showNativeInterstitialAd } from './src/services/admob';
 import { AgeGateScreen } from './src/screens/AgeGateScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { ProfileSetupScreen, UserSetup } from './src/screens/ProfileSetupScreen';
@@ -59,6 +60,10 @@ function AppContent() {
   });
   const [quickInvite, setQuickInvite] = useState<QuickChatInvite | null>(null);
   const lastPeakNotifiedRef = useRef<number>(0);
+
+  useEffect(() => {
+    initAdMob();
+  }, []);
 
   useEffect(() => {
     return subscribeQuickChatAlerts((invite) => {
@@ -270,7 +275,19 @@ function AppContent() {
             intent={selectedIntent}
             companion={companion}
             roomId={roomId}
-            onEndChat={() => (adsDisabled ? handleReset() : setScreen('ad'))}
+            onEndChat={() => {
+              if (adsDisabled) {
+                handleReset();
+                return;
+              }
+              showNativeInterstitialAd().then((shownNatively) => {
+                if (shownNatively) {
+                  handleReset();
+                } else {
+                  setScreen('ad');
+                }
+              });
+            }}
             onPeerEnded={handleReset}
           />
         )}

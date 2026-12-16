@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../ThemeContext';
+import { PRIVACY_POLICY_URL } from '../services/billing';
 
 interface AgeGateScreenProps {
   onConfirmAdult: () => void;
@@ -89,9 +90,19 @@ export const AgeGateScreen: React.FC<AgeGateScreenProps> = ({
         )}
       </View>
 
-      <Text style={[styles.footer, { color: theme.textDim }]}>
-        Відгукнись
-      </Text>
+      <View style={styles.footerWrap}>
+        <Text style={[styles.footer, { color: theme.textDim }]}>
+          Відгукнись
+        </Text>
+        <Pressable
+          onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})}
+          hitSlop={8}
+        >
+          <Text style={[styles.privacyLink, { color: theme.textMuted }]}>
+            Політика конфіденційності
+          </Text>
+        </Pressable>
+      </View>
     </View>
   );
 };
@@ -161,8 +172,16 @@ const styles = StyleSheet.create({
   backLinkText: {
     fontSize: 13,
   },
+  footerWrap: {
+    alignItems: 'center',
+    gap: 6,
+  },
   footer: {
     fontSize: 12,
     letterSpacing: 1.4,
+  },
+  privacyLink: {
+    fontSize: 11,
+    textDecorationLine: 'underline',
   },
 });

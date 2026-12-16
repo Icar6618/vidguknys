@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
+    "@capacitor-community/admob": "^9.0.1",
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
     "@supabase/supabase-js": "^2.120.0",

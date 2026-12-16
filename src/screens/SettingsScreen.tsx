@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../ThemeContext';
 import { AppSettings, useSettings } from '../SettingsContext';
+import { PRIVACY_POLICY_URL } from '../services/billing';
 import { soundEngine } from '../utils/sound';
 import { pulseVibration } from '../utils/vibration';
 
@@ -139,6 +140,22 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           <Text style={styles.noAdsLabel}>
             {adsDisabled ? 'Реклама вимкнена ✓' : 'Вимкнути рекламу'}
           </Text>
+        </Pressable>
+
+        <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
+          Інформація
+        </Text>
+        <Pressable
+          onPress={() => Linking.openURL(PRIVACY_POLICY_URL).catch(() => {})}
+          style={[
+            styles.row,
+            { backgroundColor: theme.bgCard, borderBottomColor: theme.border },
+          ]}
+        >
+          <Text style={[styles.rowLabel, { color: theme.text }]}>
+            Політика конфіденційності
+          </Text>
+          <Text style={{ color: theme.textMuted, fontSize: 14 }}>↗</Text>
         </Pressable>
 
         <View style={{ height: 28 }} />
