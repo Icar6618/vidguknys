@@ -278,22 +278,6 @@ export const RadarScreen: React.FC<RadarScreenProps> = ({
                     : '🔔 Повідомити про велику активність'}
                 </Text>
               </Pressable>
-
-              {!isLiveBackendEnabled() && (
-                <Pressable
-                  onPress={() => onMatchAccepted(demoMatch)}
-                  style={[styles.secondaryBtn, { borderColor: theme.border }]}
-                >
-                  <Text
-                    style={[
-                      styles.secondaryBtnText,
-                      { color: theme.textMuted },
-                    ]}
-                  >
-                    Відкрити демо-чат
-                  </Text>
-                </Pressable>
-              )}
             </View>
           </View>
         )}

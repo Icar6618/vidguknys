@@ -144,8 +144,10 @@ function AppContent() {
   };
 
   const handleMatchAccepted = (profile: CompanionProfile, liveRoomId?: string) => {
+    if (!liveRoomId) return;
     setCompanion(profile);
     setRoomId(liveRoomId);
+    setIsQuickRadar(false);
     setScreen('chat');
   };
 
@@ -154,6 +156,8 @@ function AppContent() {
     setSelectedIntent(null);
     setCompanion(null);
     setRoomId(undefined);
+    setIsQuickRadar(false);
+    setQuickInvite(null);
   };
 
   return (
@@ -272,7 +276,7 @@ function AppContent() {
             }}
           />
         )}
-        {screen === 'chat' && selectedIntent && companion && (
+        {screen === 'chat' && selectedIntent && companion && roomId && (
           <ChatScreen
             intent={selectedIntent}
             companion={companion}
