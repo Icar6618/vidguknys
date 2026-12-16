@@ -19,6 +19,7 @@ function AppContent() {
   const [setup, setSetup] = useState<UserSetup>({
     gender: null,
     seeking: null,
+    ageRange: null,
     hasPartner: null,
   });
   const [selectedIntent, setSelectedIntent] = useState<IntentOption | null>(null);

@@ -91,7 +91,10 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [meetModalVisible, setMeetModalVisible] = useState(false);
-  const [meetRequested, setMeetRequested] = useState(false);
+  const [myMeetConfirmed, setMyMeetConfirmed] = useState(false);
+  const [peerMeetConfirmed, setPeerMeetConfirmed] = useState(false);
+  const meetRequested = myMeetConfirmed && peerMeetConfirmed;
+  const meetWaiting = myMeetConfirmed && !peerMeetConfirmed;
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [locCoords, setLocCoords] = useState<{ lat: number; lng: number } | null>(
@@ -133,6 +136,10 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
     const myId = getOrCreateUserId();
     return subscribeRoomMessages(roomId, (incoming) => {
       if (incoming.sender_id === myId) return;
+      if (incoming.text === '__MEET_OK__') {
+        setPeerMeetConfirmed(true);
+        return;
+      }
       if (
         incoming.kind === 'location' &&
         incoming.lat !== undefined &&
@@ -232,7 +239,22 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
 
   const confirmMeetRequest = () => {
     setMeetModalVisible(false);
-    setMeetRequested(true);
+    setMyMeetConfirmed(true);
+
+    if (roomId) {
+      sendRoomMessage(roomId, {
+        kind: 'text',
+        text: '__MEET_OK__',
+      }).catch(() => {});
+      return;
+    }
+
+    // Demo mode: simulate mutual confirmation from companion after 1.8s
+    if (!peerMeetConfirmed) {
+      setTimeout(() => {
+        setPeerMeetConfirmed(true);
+      }, 1800);
+    }
   };
 
   const handleSendPhoto = () => {
@@ -475,7 +497,13 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
             hitSlop={8}
           >
             <Text style={[styles.meetBtnText, { color: intent.accent }]}>
-              {meetRequested ? 'Зустріч ✓' : 'Зустрітись'}
+              {meetRequested
+                ? 'Зустріч ✓'
+                : meetWaiting
+                ? 'Очікуємо…'
+                : peerMeetConfirmed
+                ? 'Зустрітись •'
+                : 'Зустрітись'}
             </Text>
           </Pressable>
           <Pressable

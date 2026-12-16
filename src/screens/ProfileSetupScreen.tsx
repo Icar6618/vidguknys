@@ -10,10 +10,12 @@ import { UserGender } from '../theme';
 import { useTheme } from '../ThemeContext';
 
 export type SeekingGender = 'girl' | 'boy' | 'any';
+export type AgeRange = '18-25' | '25-35' | '35+';
 
 export interface UserSetup {
   gender: UserGender | null;
   seeking: SeekingGender | null;
+  ageRange: AgeRange | null;
   hasPartner: boolean | null;
 }
 
@@ -52,6 +54,7 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
   const isComplete =
     setup.gender !== null &&
     setup.seeking !== null &&
+    setup.ageRange !== null &&
     setup.hasPartner !== null;
 
   return (
@@ -189,7 +192,48 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
           </View>
         </View>
 
-        {/* 3. Чи є в мене дівчина чи хлопець? */}
+        {/* 3. Вік */}
+        <View style={styles.block}>
+          <Text style={[styles.label, { color: theme.textMuted }]}>Твій вік</Text>
+          <View style={styles.row}>
+            {(
+              [
+                ['18-25', '18–25'],
+                ['25-35', '25–35'],
+                ['35+', '35+'],
+              ] as const
+            ).map(([val, label]) => {
+              const active = setup.ageRange === val;
+              return (
+                <Pressable
+                  key={val}
+                  onPress={() => onChange({ ...setup, ageRange: val })}
+                  style={[
+                    styles.optionBtn,
+                    {
+                      backgroundColor: active
+                        ? theme.activeOptionBg
+                        : theme.bgCard,
+                      borderColor: active ? theme.text : theme.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.optionText,
+                      { color: active ? theme.text : theme.textMuted },
+                      active && styles.optionTextActive,
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* 4. Чи є в мене дівчина чи хлопець? */}
         <View style={styles.block}>
           <Text style={[styles.label, { color: theme.textMuted }]}>
             Чи є в тебе дівчина чи хлопець?
