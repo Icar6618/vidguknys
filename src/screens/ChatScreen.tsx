@@ -117,6 +117,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const [meetModalVisible, setMeetModalVisible] = useState(false);
   const [myMeetConfirmed, setMyMeetConfirmed] = useState(false);
   const [peerMeetConfirmed, setPeerMeetConfirmed] = useState(false);
+  const [incomingMeetInvite, setIncomingMeetInvite] = useState(false);
   const meetRequested = myMeetConfirmed && peerMeetConfirmed;
   const meetWaiting = myMeetConfirmed && !peerMeetConfirmed;
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
@@ -173,8 +174,39 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
       if (incoming.sender_id === myId) return;
       if (peerTypingTimerRef.current) clearTimeout(peerTypingTimerRef.current);
       setIsTyping(false);
-      if (incoming.text === '__MEET_OK__') {
+      if (incoming.text === '__MEET_INVITE__') {
+        setIncomingMeetInvite(true);
+        notifyIncoming();
+        return;
+      }
+      if (incoming.text === '__MEET_ACCEPT__') {
         setPeerMeetConfirmed(true);
+        setIncomingMeetInvite(false);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `sys-acc-${Date.now()}`,
+            sender: 'system',
+            text: '✦ Співрозмовник погодився(лась) на зустріч! Тепер доступні фото, голосові та карта.',
+            time: getTime(),
+          },
+        ]);
+        notifyIncoming();
+        return;
+      }
+      if (incoming.text === '__MEET_DECLINE__') {
+        setMyMeetConfirmed(false);
+        setPeerMeetConfirmed(false);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `sys-dec-${Date.now()}`,
+            sender: 'system',
+            text: 'Співрозмовник відмовився(лась) від зустрічі.',
+            time: getTime(),
+          },
+        ]);
+        notifyIncoming();
         return;
       }
       if (
@@ -288,10 +320,19 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
     setMyMeetConfirmed(true);
 
     if (roomId) {
-      sendRoomMessage(roomId, {
-        kind: 'text',
-        text: '__MEET_OK__',
-      }).catch(() => {});
+      if (incomingMeetInvite) {
+        setIncomingMeetInvite(false);
+        setPeerMeetConfirmed(true);
+        sendRoomMessage(roomId, {
+          kind: 'text',
+          text: '__MEET_ACCEPT__',
+        }).catch(() => {});
+      } else {
+        sendRoomMessage(roomId, {
+          kind: 'text',
+          text: '__MEET_INVITE__',
+        }).catch(() => {});
+      }
       return;
     }
 
@@ -300,6 +341,16 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
       setTimeout(() => {
         setPeerMeetConfirmed(true);
       }, 1800);
+    }
+  };
+
+  const handleDeclineMeetInvite = () => {
+    setIncomingMeetInvite(false);
+    if (roomId) {
+      sendRoomMessage(roomId, {
+        kind: 'text',
+        text: '__MEET_DECLINE__',
+      }).catch(() => {});
     }
   };
 
@@ -584,6 +635,37 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
           <Text style={[styles.relationText, { color: theme.textMuted }]}>
             ♡  У вашого співрозмовника вже є стосунки
           </Text>
+        </View>
+      )}
+
+      {incomingMeetInvite && !meetRequested && (
+        <View
+          style={[
+            styles.inviteBanner,
+            { backgroundColor: theme.bgCard, borderBottomColor: theme.borderStrong },
+          ]}
+        >
+          <Text style={[styles.inviteTitle, { color: theme.text }]}>
+            Співрозмовник хоче зустрітись
+          </Text>
+          <View style={styles.inviteActions}>
+            <Pressable
+              onPress={() => setMeetModalVisible(true)}
+              style={[styles.inviteAcceptBtn, { backgroundColor: intent.accent }]}
+            >
+              <Text style={styles.inviteAcceptText}>
+                Так, я теж хочу зустрітись
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={handleDeclineMeetInvite}
+              style={[styles.inviteDeclineBtn, { borderColor: theme.borderStrong }]}
+            >
+              <Text style={[styles.inviteDeclineText, { color: theme.textMuted }]}>
+                Ні, не хочу зустрічатись
+              </Text>
+            </Pressable>
+          </View>
         </View>
       )}
 
@@ -1203,6 +1285,39 @@ const styles = StyleSheet.create({
     fontSize: 12,
     letterSpacing: 0.4,
     textAlign: 'center',
+  },
+  inviteBanner: {
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    gap: 10,
+  },
+  inviteTitle: {
+    fontSize: 14,
+    fontWeight: '500',
+    textAlign: 'center',
+  },
+  inviteActions: {
+    gap: 8,
+  },
+  inviteAcceptBtn: {
+    paddingVertical: 11,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  inviteAcceptText: {
+    color: '#0B0D12',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  inviteDeclineBtn: {
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  inviteDeclineText: {
+    fontSize: 13,
   },
   headerActions: {
     flexDirection: 'row',
