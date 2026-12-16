@@ -120,11 +120,12 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
               onPress={() => onChange({ ...setup, gender: 'girl' })}
               style={[
                 styles.optionBtn,
+                theme.glassCard,
                 {
                   backgroundColor:
                     setup.gender === 'girl' ? theme.activeOptionBg : theme.bgCard,
                   borderColor:
-                    setup.gender === 'girl' ? theme.text : theme.border,
+                    setup.gender === 'girl' ? theme.accent : theme.border,
                 },
               ]}
             >
@@ -145,11 +146,12 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
               onPress={() => onChange({ ...setup, gender: 'boy' })}
               style={[
                 styles.optionBtn,
+                theme.glassCard,
                 {
                   backgroundColor:
                     setup.gender === 'boy' ? theme.activeOptionBg : theme.bgCard,
                   borderColor:
-                    setup.gender === 'boy' ? theme.text : theme.border,
+                    setup.gender === 'boy' ? theme.accent : theme.border,
                 },
               ]}
             >
@@ -187,11 +189,12 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
                   onPress={() => onChange({ ...setup, seeking: val })}
                   style={[
                     styles.optionBtn,
+                    theme.glassCard,
                     {
                       backgroundColor: active
                         ? theme.activeOptionBg
                         : theme.bgCard,
-                      borderColor: active ? theme.text : theme.border,
+                      borderColor: active ? theme.accent : theme.border,
                     },
                   ]}
                 >
@@ -228,11 +231,12 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
                   onPress={() => onChange({ ...setup, ageRange: val })}
                   style={[
                     styles.optionBtn,
+                    theme.glassCard,
                     {
                       backgroundColor: active
                         ? theme.activeOptionBg
                         : theme.bgCard,
-                      borderColor: active ? theme.text : theme.border,
+                      borderColor: active ? theme.accent : theme.border,
                     },
                   ]}
                 >
@@ -270,11 +274,12 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
                   onPress={() => onChange({ ...setup, hasPartner: val })}
                   style={[
                     styles.optionBtn,
+                    theme.glassCard,
                     {
                       backgroundColor: active
                         ? theme.activeOptionBg
                         : theme.bgCard,
-                      borderColor: active ? theme.text : theme.border,
+                      borderColor: active ? theme.accent : theme.border,
                     },
                   ]}
                 >

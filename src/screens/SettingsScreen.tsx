@@ -46,11 +46,15 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         <View
           style={[
             styles.checkbox,
-            { borderColor: theme.borderStrong },
-            checked && styles.checkboxChecked,
+            { borderColor: checked ? theme.accent : theme.borderStrong },
+            checked && { backgroundColor: theme.accent },
           ]}
         >
-          {checked && <Text style={styles.checkMark}>✓</Text>}
+          {checked && (
+            <Text style={[styles.checkMark, { color: theme.primaryBtnText }]}>
+              ✓
+            </Text>
+          )}
         </View>
       </Pressable>
     );
@@ -68,10 +72,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       <View
         style={[
           styles.radioOuter,
-          { borderColor: selected ? '#6E85A8' : theme.borderStrong },
+          { borderColor: selected ? theme.accent : theme.borderStrong },
         ]}
       >
-        {selected && <View style={styles.radioInner} />}
+        {selected && (
+          <View style={[styles.radioInner, { backgroundColor: theme.accent }]} />
+        )}
       </View>
     </Pressable>
   );

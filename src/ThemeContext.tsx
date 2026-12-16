@@ -18,6 +18,8 @@ export interface ThemePalette {
   textDim: string;
   primaryBtnBg: string;
   primaryBtnText: string;
+  accent: string;
+  accentSoft: string;
   activeOptionBg: string;
   glassCard: ViewStyle;
   glassModal: ViewStyle;
@@ -45,9 +47,11 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     text: '#E8E6E1',
     textMuted: '#8B909E',
     textDim: '#595E6B',
-    primaryBtnBg: '#E8E6E1',
-    primaryBtnText: '#0B0D12',
-    activeOptionBg: 'rgba(232, 230, 225, 0.14)',
+    primaryBtnBg: '#38D4FF',
+    primaryBtnText: '#081018',
+    accent: '#38D4FF',
+    accentSoft: 'rgba(56, 212, 255, 0.14)',
+    activeOptionBg: 'rgba(56, 212, 255, 0.14)',
     glassCard: {
       backgroundColor: 'rgba(255, 255, 255, 0.055)',
       borderColor: 'rgba(255, 255, 255, 0.12)',
@@ -72,9 +76,11 @@ export const THEMES: Record<ThemeId, ThemePalette> = {
     text: '#1A1D24',
     textMuted: '#5C6270',
     textDim: '#8A909E',
-    primaryBtnBg: '#1A1D24',
-    primaryBtnText: '#F4F2ED',
-    activeOptionBg: 'rgba(26, 29, 36, 0.10)',
+    primaryBtnBg: '#0088CC',
+    primaryBtnText: '#FFFFFF',
+    accent: '#0088CC',
+    accentSoft: 'rgba(0, 136, 204, 0.12)',
+    activeOptionBg: 'rgba(0, 136, 204, 0.12)',
     glassCard: {
       backgroundColor: 'rgba(255, 255, 255, 0.62)',
       borderColor: 'rgba(255, 255, 255, 0.85)',

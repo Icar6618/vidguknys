@@ -139,11 +139,14 @@ export const ChoiceScreen: React.FC<ChoiceScreenProps> = ({
         onPress={onQuickChat}
         style={({ pressed }) => [
           styles.quickBtn,
-          { backgroundColor: theme.bgCard, borderColor: '#38D4FF' },
+          theme.glassCard,
+          { borderColor: theme.accent },
           pressed && { opacity: 0.8 },
         ]}
       >
-        <Text style={styles.quickBtnText}>⚡ Швидкий чат — знайти будь-кого</Text>
+        <Text style={[styles.quickBtnText, { color: theme.accent }]}>
+          ⚡ Швидкий чат — знайти будь-кого
+        </Text>
       </Pressable>
 
       <Text style={[styles.footnote, { color: theme.textDim }]}>

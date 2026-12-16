@@ -77,9 +77,9 @@ export const NoAdsScreen: React.FC<NoAdsScreenProps> = ({
                     onPress={() => setSelected(plan.id)}
                     style={[
                       styles.planCard,
+                      theme.glassCard,
                       {
-                        backgroundColor: theme.bgCard,
-                        borderColor: isSelected ? '#4CAF6A' : theme.borderStrong,
+                        borderColor: isSelected ? theme.accent : theme.borderStrong,
                         borderWidth: isSelected ? 2 : 1,
                       },
                     ]}
@@ -100,10 +100,17 @@ export const NoAdsScreen: React.FC<NoAdsScreenProps> = ({
                     <View
                       style={[
                         styles.radioOuter,
-                        { borderColor: '#4CAF6A' },
+                        { borderColor: isSelected ? theme.accent : theme.borderStrong },
                       ]}
                     >
-                      {isSelected && <View style={styles.radioInner} />}
+                      {isSelected && (
+                        <View
+                          style={[
+                            styles.radioInner,
+                            { backgroundColor: theme.accent },
+                          ]}
+                        />
+                      )}
                     </View>
                   </Pressable>
                 );
@@ -119,10 +126,15 @@ export const NoAdsScreen: React.FC<NoAdsScreenProps> = ({
               onPress={onSubscribe}
               style={({ pressed }) => [
                 styles.continueBtn,
+                { backgroundColor: theme.primaryBtnBg, borderColor: theme.primaryBtnBg },
                 pressed && { opacity: 0.85 },
               ]}
             >
-              <Text style={styles.continueText}>Продовжити</Text>
+              <Text
+                style={[styles.continueText, { color: theme.primaryBtnText }]}
+              >
+                Продовжити
+              </Text>
             </Pressable>
           </>
         )}
