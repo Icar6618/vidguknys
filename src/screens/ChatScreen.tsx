@@ -1,5 +1,6 @@
 import React, { ComponentRef, useEffect, useRef, useState } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -403,7 +404,40 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
 
   const handleSendPhoto = () => {
     setAttachMenuOpen(false);
-    sendMessage('Фото', { kind: 'photo' });
+    if (typeof document === 'undefined') {
+      sendMessage('Фото', { kind: 'photo' });
+      return;
+    }
+
+    const inputEl = document.createElement('input');
+    inputEl.type = 'file';
+    inputEl.accept = 'image/*';
+    inputEl.onchange = () => {
+      const file = inputEl.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new window.Image();
+        img.onload = () => {
+          const maxDim = 720;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+            sendMessage(dataUrl, { kind: 'photo' });
+          }
+        };
+        if (typeof reader.result === 'string') {
+          img.src = reader.result;
+        }
+      };
+      reader.readAsDataURL(file);
+    };
+    inputEl.click();
   };
 
   const openLocationPicker = () => {
@@ -697,13 +731,28 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
       );
     }
     if (msg.kind === 'photo') {
+      const hasImg = msg.text.startsWith('data:image');
       return (
         <>
-          <View style={[styles.photoBox, { backgroundColor: theme.bgCard }]}>
-            <Text style={[styles.photoIcon, { color: theme.textMuted }]}>▨</Text>
-            <Text style={[styles.photoLabel, { color: theme.textMuted }]}>Фото</Text>
-          </View>
-          <Text style={[styles.bubbleTime, { color: theme.textDim }]}>{msg.time}</Text>
+          {hasImg ? (
+            <Image
+              source={{ uri: msg.text }}
+              style={styles.photoImage}
+              resizeMode="cover"
+            />
+          ) : (
+            <View style={[styles.photoBox, { backgroundColor: theme.bgCard }]}>
+              <Text style={[styles.photoIcon, { color: theme.textMuted }]}>
+                ▨
+              </Text>
+              <Text style={[styles.photoLabel, { color: theme.textMuted }]}>
+                Фото
+              </Text>
+            </View>
+          )}
+          <Text style={[styles.bubbleTime, { color: theme.textDim }]}>
+            {msg.time}
+          </Text>
         </>
       );
     }
@@ -1844,6 +1893,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
+  },
+  photoImage: {
+    width: 210,
+    height: 210,
+    borderRadius: 10,
   },
   photoIcon: {
     fontSize: 30,
