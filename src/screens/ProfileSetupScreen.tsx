@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Pressable,
@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { UserGender } from '../theme';
 import { useTheme } from '../ThemeContext';
+import { subscribeOnlineCount } from '../services/realtime';
 
 export type SeekingGender = 'girl' | 'boy' | 'any';
 export type AgeRange = '18-25' | '25-35' | '35+';
@@ -33,8 +34,13 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
   onBack,
 }) => {
   const { theme, themeId, toggleTheme } = useTheme();
+  const [onlineCount, setOnlineCount] = useState<number>(1);
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(16)).current;
+
+  useEffect(() => {
+    return subscribeOnlineCount(setOnlineCount);
+  }, []);
 
   useEffect(() => {
     Animated.parallel([
@@ -90,6 +96,18 @@ export const ProfileSetupScreen: React.FC<ProfileSetupScreenProps> = ({
         <Text style={[styles.title, { color: theme.text }]}>
           Кілька слів{'\n'}перед початком
         </Text>
+
+        <View
+          style={[
+            styles.onlinePill,
+            { backgroundColor: theme.bgCard, borderColor: theme.border },
+          ]}
+        >
+          <View style={styles.onlineDot} />
+          <Text style={[styles.onlineText, { color: theme.textMuted }]}>
+            Зараз у застосунку: {onlineCount}
+          </Text>
+        </View>
       </View>
 
       <View style={styles.questions}>
@@ -327,6 +345,27 @@ const styles = StyleSheet.create({
     fontWeight: '300',
     lineHeight: 34,
     letterSpacing: 0.5,
+  },
+  onlinePill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    marginTop: 2,
+  },
+  onlineDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#4CAF6A',
+  },
+  onlineText: {
+    fontSize: 12,
+    letterSpacing: 0.3,
   },
   questions: {
     gap: 18,

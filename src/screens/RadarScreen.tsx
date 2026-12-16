@@ -38,6 +38,26 @@ export const RadarScreen: React.FC<RadarScreenProps> = ({
   const [phase, setPhase] = useState<'sending' | 'listening' | 'quiet'>(
     'sending'
   );
+  const [notifyPeak, setNotifyPeak] = useState<boolean>(() => {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage.getItem('vidguknys_notify_peak') === '1';
+    }
+    return false;
+  });
+
+  const handleEnablePeakNotify = () => {
+    setNotifyPeak(true);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage?.setItem('vidguknys_notify_peak', '1');
+        if ('Notification' in window && Notification.permission === 'default') {
+          Notification.requestPermission().catch(() => {});
+        }
+      } catch {
+        // ignore
+      }
+    }
+  };
 
   const pool = COMPANIONS[intent.id];
   const demoMatch = useRef(
@@ -214,6 +234,27 @@ export const RadarScreen: React.FC<RadarScreenProps> = ({
                   ]}
                 >
                   Продовжити пошук
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={handleEnablePeakNotify}
+                style={[
+                  styles.secondaryBtn,
+                  {
+                    borderColor: notifyPeak ? '#4CAF6A' : theme.borderStrong,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.secondaryBtnText,
+                    { color: notifyPeak ? '#4CAF6A' : theme.text },
+                  ]}
+                >
+                  {notifyPeak
+                    ? '✓ Повідомимо про велику активність'
+                    : '🔔 Повідомити про велику активність'}
                 </Text>
               </Pressable>
 
