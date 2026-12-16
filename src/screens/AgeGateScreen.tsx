@@ -20,7 +20,8 @@ export const AgeGateScreen: React.FC<AgeGateScreenProps> = ({
       <View
         style={[
           styles.card,
-          { backgroundColor: theme.bgCard, borderColor: theme.borderStrong },
+          theme.glassCard,
+          { borderColor: theme.borderStrong },
         ]}
       >
         <Text style={[styles.badge, { color: theme.textMuted }]}>18+</Text>

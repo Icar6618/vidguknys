@@ -226,7 +226,8 @@ export const RadarScreen: React.FC<RadarScreenProps> = ({
           <View
             style={[
               styles.quietCard,
-              { backgroundColor: theme.bgCard, borderColor: theme.borderStrong },
+              theme.glassCard,
+              { borderColor: theme.borderStrong },
             ]}
           >
             <Text style={[styles.quietClock, { color: intent.accent }]}>

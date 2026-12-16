@@ -997,7 +997,8 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
           <View
             style={[
               styles.attachMenu,
-              { backgroundColor: theme.bgElevated, borderColor: theme.border },
+              theme.glassModal,
+              { borderColor: theme.borderStrong },
             ]}
           >
             {(permissions.photo || permissions.video) && (

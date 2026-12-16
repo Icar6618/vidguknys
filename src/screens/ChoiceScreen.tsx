@@ -77,7 +77,7 @@ export const ChoiceScreen: React.FC<ChoiceScreenProps> = ({
               }
               style={({ pressed }) => [
                 styles.card,
-                { backgroundColor: theme.bgCard, borderColor: theme.border },
+                theme.glassCard,
                 isUnavailable && styles.cardUnavailable,
                 !isUnavailable &&
                   pressed && {

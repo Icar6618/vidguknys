@@ -177,6 +177,28 @@ function AppContent() {
           },
         ]}
       >
+        <View
+          pointerEvents="none"
+          style={[
+            styles.ambientOrbTop,
+            {
+              backgroundColor: theme.isLight
+                ? 'rgba(56, 212, 255, 0.16)'
+                : 'rgba(0, 168, 255, 0.14)',
+            },
+          ]}
+        />
+        <View
+          pointerEvents="none"
+          style={[
+            styles.ambientOrbBottom,
+            {
+              backgroundColor: theme.isLight
+                ? 'rgba(168, 85, 247, 0.12)'
+                : 'rgba(124, 58, 237, 0.16)',
+            },
+          ]}
+        />
         {quickInvite && screen !== 'chat' && (
           <View style={[styles.quickOverlay, { backgroundColor: theme.bg }]}>
             <View
@@ -324,13 +346,31 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: Platform.OS === 'web' ? 430 : undefined,
     maxHeight: Platform.OS === 'web' ? 860 : undefined,
+    overflow: 'hidden',
     ...(Platform.OS === 'web'
       ? {
           borderRadius: 28,
           borderWidth: 1,
-          overflow: 'hidden',
         }
       : {}),
+  },
+  ambientOrbTop: {
+    position: 'absolute',
+    top: -110,
+    left: -80,
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    ...(Platform.OS === 'web' ? ({ filter: 'blur(70px)' } as object) : {}),
+  },
+  ambientOrbBottom: {
+    position: 'absolute',
+    bottom: -120,
+    right: -90,
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+    ...(Platform.OS === 'web' ? ({ filter: 'blur(80px)' } as object) : {}),
   },
   quickOverlay: {
     position: 'absolute',
