@@ -13,8 +13,7 @@ import {
 } from './src/services/realtime';
 import { soundEngine } from './src/utils/sound';
 import { pulseVibration } from './src/utils/vibration';
-import { initAdMob, showNativeInterstitialAd } from './src/services/admob';
-import { initPushNotifications } from './src/services/push';
+import { showNativeInterstitialAd } from './src/services/admob';
 import { LanguageScreen } from './src/screens/LanguageScreen';
 import { AgeGateScreen } from './src/screens/AgeGateScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -65,11 +64,6 @@ function AppContent() {
   });
   const [quickInvite, setQuickInvite] = useState<QuickChatInvite | null>(null);
   const lastPeakNotifiedRef = useRef<number>(0);
-
-  useEffect(() => {
-    initAdMob();
-    initPushNotifications();
-  }, []);
 
   useEffect(() => {
     return subscribeQuickChatAlerts((invite) => {
